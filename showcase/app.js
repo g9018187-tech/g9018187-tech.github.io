@@ -181,24 +181,60 @@
     dots.forEach((d, k) => d.style.setProperty("--p", k === activeStep ? String(p) : "0"));
   }
 
-  function setStep(i, fromUser) {
-    const next = ((i % 4) + 4) % 4;
-    const changed = next !== activeStep;
-    activeStep = next;
-    tourImgs.forEach((im, k) => im.classList.toggle("on", k === next));
-    steps.forEach((s) => s.classList.toggle("on", +s.dataset.step === next));
-    callouts.forEach((c) => c.classList.toggle("on", +c.dataset.for === next));
-    dots.forEach((d, k) => {
-      d.classList.toggle("on", k === next);
-      d.setAttribute("aria-selected", k === next ? "true" : "false");
+  let stepSwap = 0;
+
+  function paintStep(next) {
+    steps.forEach((s) => {
+      const on = +s.dataset.step === next;
+      s.classList.toggle("on", on);
+      if (on) s.classList.remove("out");
     });
-    if (tourGiant) tourGiant.textContent = tourNames[next];
+    clearTimeout(paintStep.outTimer);
+    paintStep.outTimer = setTimeout(() => {
+      steps.forEach((s) => { if (!s.classList.contains("on")) s.classList.remove("out"); });
+    }, 480);
+    callouts.forEach((c) => c.classList.toggle("on", +c.dataset.for === next));
+    if (tourGiant) {
+      tourGiant.textContent = tourNames[next];
+      tourGiant.classList.remove("swap");
+    }
     if (tour) {
       tour.classList.toggle("copy-right", next % 2 === 0);
       tour.classList.toggle("copy-left", next % 2 === 1);
     }
-    if (changed) positionCallouts();
+    positionCallouts();
+  }
+
+  function setStep(i, fromUser) {
+    const next = ((i % 4) + 4) % 4;
+    const changed = next !== activeStep;
+    if (!changed && !stepSwap) return;
+    const outgoing = activeStep;
+    activeStep = next;
+    tourImgs.forEach((im, k) => im.classList.toggle("on", k === next));
+    dots.forEach((d, k) => {
+      d.classList.toggle("on", k === next);
+      d.setAttribute("aria-selected", k === next ? "true" : "false");
+    });
     if (fromUser || changed) restartAutoplay();
+    if (!changed || reduce) {
+      clearTimeout(stepSwap);
+      stepSwap = 0;
+      paintStep(next);
+      return;
+    }
+    steps.forEach((s) => {
+      const was = +s.dataset.step === outgoing;
+      s.classList.toggle("out", was);
+      if (was) s.classList.remove("on");
+    });
+    callouts.forEach((c) => c.classList.remove("on"));
+    if (tourGiant) tourGiant.classList.add("swap");
+    clearTimeout(stepSwap);
+    stepSwap = setTimeout(() => {
+      stepSwap = 0;
+      paintStep(next);
+    }, 120);
   }
 
   function restartAutoplay() {
@@ -395,7 +431,7 @@
     if (tourPhone && tourPhoneInner) {
       const p = poses[activeStep];
       const tilt = mobile ? 0.55 : 1;
-      const k = reduce ? 1 : 1 - Math.pow(1 - 0.08, dt);
+      const k = reduce ? 1 : 1 - Math.pow(1 - 0.045, dt);
       poseNow.rx = lerp(poseNow.rx, p.rx * tilt, k);
       poseNow.ry = lerp(poseNow.ry, p.ry * tilt, k);
       poseNow.rz = lerp(poseNow.rz, p.rz * tilt, k);
@@ -464,7 +500,7 @@
 
   if (heroPhone) heroPhone.firstElementChild.style.transformStyle = "preserve-3d";
   if (tourPhone) {
-    setStep(0, false);
+    paintStep(0);
     positionCallouts();
   }
   addEventListener("resize", () => {
