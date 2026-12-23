@@ -290,32 +290,57 @@
 
   addEventListener("scroll", () => { syncStepFromScroll(); }, { passive: true });
 
-  let swipeX = 0, swipeY = 0, swiping = false;
+  let drag = null;
+  const tourControl = "a,button,input,textarea,select,label,[role='tab'],[role='button']";
+  function stopTourDrag() {
+    drag = null;
+    holding = false;
+    if (tourStage) tourStage.classList.remove("is-dragging");
+  }
+  function finishTourDrag(e, cancelled) {
+    if (!drag) return;
+    const startX = drag.x, startY = drag.y;
+    stopTourDrag();
+    if (cancelled) { resumeAutoplay(false); return; }
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    const adx = Math.abs(dx), ady = Math.abs(dy);
+    if (adx > 42 && adx > ady * 1.15) {
+      const before = activeStep;
+      go(dx < 0 ? 1 : -1, true);
+      if (activeStep === before) resumeAutoplay(false);
+      return;
+    }
+    if (adx < 12 && ady < 12 && tourStage) {
+      const rect = tourStage.getBoundingClientRect();
+      const x = startX - rect.left;
+      const before = activeStep;
+      if (x < rect.width * 0.5) go(-1, true);
+      else go(1, true);
+      if (activeStep === before) resumeAutoplay(false);
+      return;
+    }
+    resumeAutoplay(false);
+  }
   if (tourStage) {
     tourStage.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
-      swiping = true; holding = true; swipeX = e.clientX; swipeY = e.clientY;
+      const node = e.target instanceof Element ? e.target : e.target.parentElement;
+      if (node && node.closest(tourControl)) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      holding = true;
       pauseAutoplay();
+      tourStage.classList.add("is-dragging");
+      if (e.pointerType === "mouse") e.preventDefault();
+      try { tourStage.setPointerCapture(e.pointerId); } catch (_) {}
     });
-    const endSwipe = (e) => {
-      if (!swiping) return;
-      swiping = false; holding = false;
-      const dx = e.clientX - swipeX, dy = e.clientY - swipeY;
-      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.05) go(dx < 0 ? 1 : -1, true);
-      else resumeAutoplay(false);
-    };
-    tourStage.addEventListener("pointerup", endSwipe);
-    tourStage.addEventListener("pointercancel", () => { swiping = false; holding = false; resumeAutoplay(false); });
-    tourStage.addEventListener("touchstart", (e) => {
-      const t = e.changedTouches[0];
-      swiping = true; holding = true; swipeX = t.clientX; swipeY = t.clientY;
-      pauseAutoplay();
-    }, { passive: true });
-    tourStage.addEventListener("touchend", (e) => {
-      if (!swiping) return;
-      const t = e.changedTouches[0];
-      endSwipe({ clientX: t.clientX, clientY: t.clientY });
-    }, { passive: true });
+    tourStage.addEventListener("pointerup", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      finishTourDrag(e, false);
+    });
+    tourStage.addEventListener("pointercancel", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      finishTourDrag(e, true);
+    });
   }
 
   addEventListener("keydown", (e) => {
