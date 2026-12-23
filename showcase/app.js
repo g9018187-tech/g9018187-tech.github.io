@@ -92,8 +92,6 @@
   const callouts = [...document.querySelectorAll(".callout")];
   const dots = [...document.querySelectorAll("#tourDots button")];
   const tourGiant = document.getElementById("tourGiant");
-  const tourPrev = document.getElementById("tourPrev");
-  const tourNext = document.getElementById("tourNext");
   const tourNames = ["ЦДЗ", "ДЗ", "НЕЙРОНКА", "НАСТРОЙКИ"];
   const poses = [
     { rx: 5, ry: -16, rz: -3, tx: -10 },
@@ -109,8 +107,12 @@
 
   let sy = scrollY, smoothY = scrollY, last = performance.now(), t0 = performance.now();
   let heroOn = true, tourOn = false, finaleOn = false, pageOn = !document.hidden;
-  let activeStep = 0, autoplayOn = false, autoplayStart = 0, autoplayPausedAt = 0, hovering = false, holding = false;
+  let activeStep = 0, autoplayOn = false, autoplayStart = 0, autoplayPausedAt = 0, holding = false;
   let raf = 0;
+  let tourHeld = false, tourReleased = false;
+  let wheelAcc = 0, wheelAt = 0, stepLockUntil = 0;
+  let touchY = 0, touchX = 0, touchT = 0, touchFirm = false, touchAxis = "", touchBlocked = false;
+  const poseNow = { rx: 5, ry: -16, rz: -3, tx: -10, ty: 0 };
 
   addEventListener("scroll", () => { sy = scrollY; }, { passive: true });
   document.addEventListener("visibilitychange", () => {
@@ -134,14 +136,45 @@
   if (tour) vis.observe(tour);
   if (finale) vis.observe(finale);
 
-  function applyPose(i, mobile) {
-    const p = poses[i];
-    const tilt = mobile ? 0.55 : 1;
-    tourPhone.style.setProperty("--tx", (mobile ? 0 : p.tx) + "px");
-    tourPhone.style.setProperty("--ty", "0px");
-    tourPhone.style.setProperty("--rx", (p.rx * tilt) + "deg");
-    tourPhone.style.setProperty("--ry", (p.ry * tilt) + "deg");
-    tourPhone.style.setProperty("--rz", (p.rz * tilt) + "deg");
+  function tourInPlay() {
+    if (!tour) return false;
+    const r = tour.getBoundingClientRect();
+    return r.top <= 96 && r.bottom >= innerHeight * 0.72;
+  }
+
+  function syncTourHold() {
+    const inPlay = tourInPlay();
+    if (!inPlay) {
+      tourHeld = false;
+      tourReleased = false;
+      return;
+    }
+    if (!tourReleased) tourHeld = true;
+  }
+
+  function releaseTour(dir, jump) {
+    tourHeld = false;
+    tourReleased = true;
+    wheelAcc = 0;
+    if (!jump) return;
+    const r = tour.getBoundingClientRect();
+    const target = dir > 0 ? scrollY + Math.max(innerHeight * 0.72, r.bottom - innerHeight * 0.18) : Math.max(0, scrollY + r.top - innerHeight * 0.2);
+    scrollTo({ top: target, behavior: reduce ? "auto" : "smooth" });
+  }
+
+  function nudgeTour(dir) {
+    const now = performance.now();
+    if (now < stepLockUntil) return;
+    stepLockUntil = now + 420;
+    if (dir > 0 && activeStep === 3) {
+      releaseTour(1, true);
+      return;
+    }
+    if (dir < 0 && activeStep === 0) {
+      releaseTour(-1, true);
+      return;
+    }
+    setStep(activeStep + dir, true);
   }
 
   function setProgress(p) {
@@ -152,7 +185,6 @@
     const next = ((i % 4) + 4) % 4;
     const changed = next !== activeStep;
     activeStep = next;
-    const mobile = innerWidth <= 860;
     tourImgs.forEach((im, k) => im.classList.toggle("on", k === next));
     steps.forEach((s) => s.classList.toggle("on", +s.dataset.step === next));
     callouts.forEach((c) => c.classList.toggle("on", +c.dataset.for === next));
@@ -165,7 +197,6 @@
       tour.classList.toggle("copy-right", next % 2 === 0);
       tour.classList.toggle("copy-left", next % 2 === 1);
     }
-    applyPose(next, mobile);
     if (changed) positionCallouts();
     if (fromUser || changed) restartAutoplay();
   }
@@ -174,7 +205,7 @@
     autoplayStart = performance.now();
     autoplayPausedAt = 0;
     setProgress(reduce ? 1 : 0);
-    autoplayOn = tourOn && pageOn && !reduce && !hovering && !holding;
+    autoplayOn = tourOn && pageOn && !reduce && !holding;
   }
   function pauseAutoplay() {
     if (!autoplayOn) return;
@@ -182,7 +213,7 @@
     autoplayPausedAt = performance.now();
   }
   function resumeAutoplay(resetIfIdle) {
-    if (reduce || !tourOn || !pageOn || hovering || holding) return;
+    if (reduce || !tourOn || !pageOn || holding) return;
     if (autoplayPausedAt) {
       autoplayStart += performance.now() - autoplayPausedAt;
       autoplayPausedAt = 0;
@@ -197,17 +228,67 @@
   }
 
   dots.forEach((d) => d.addEventListener("click", () => setStep(+d.dataset.go, true)));
-  if (tourPrev) tourPrev.addEventListener("click", () => go(-1, true));
-  if (tourNext) tourNext.addEventListener("click", () => go(1, true));
 
-  if (tour) {
-    tour.addEventListener("pointerenter", () => { if (fine) { hovering = true; pauseAutoplay(); } });
-    tour.addEventListener("pointerleave", () => { hovering = false; resumeAutoplay(false); });
-    tour.addEventListener("focusin", () => { hovering = true; pauseAutoplay(); });
-    tour.addEventListener("focusout", (e) => {
-      if (!tour.contains(e.relatedTarget)) { hovering = false; resumeAutoplay(false); }
-    });
-  }
+  addEventListener("wheel", (e) => {
+    if (nav.classList.contains("open")) return;
+    syncTourHold();
+    if (!tourHeld) return;
+    const now = performance.now();
+    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+    if (now - wheelAt > 140) wheelAcc = 0;
+    wheelAt = now;
+    wheelAcc += dy;
+    const firm = Math.abs(dy) > 160 || Math.abs(wheelAcc) > 240;
+    if (firm) {
+      releaseTour(dy > 0 ? 1 : -1, false);
+      return;
+    }
+    e.preventDefault();
+    if (Math.abs(wheelAcc) < 36) return;
+    const dir = wheelAcc > 0 ? 1 : -1;
+    wheelAcc = 0;
+    nudgeTour(dir);
+  }, { passive: false });
+
+  addEventListener("touchstart", (e) => {
+    if (!e.touches[0]) return;
+    syncTourHold();
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+    touchT = performance.now();
+    touchFirm = false;
+    touchAxis = "";
+    touchBlocked = false;
+  }, { passive: true });
+
+  addEventListener("touchmove", (e) => {
+    if (nav.classList.contains("open")) return;
+    if (!tourHeld || !e.touches[0] || touchFirm) return;
+    const x = e.touches[0].clientX, y = e.touches[0].clientY;
+    const dx = x - touchX, dy = y - touchY;
+    if (!touchAxis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+      touchAxis = Math.abs(dx) > Math.abs(dy) * 1.05 ? "x" : "y";
+    }
+    if (touchAxis !== "y") return;
+    const dt = Math.max(16, performance.now() - touchT);
+    const speed = Math.abs(dy) / dt;
+    if (speed > 0.85 || Math.abs(dy) > 150) {
+      touchFirm = true;
+      releaseTour(dy < 0 ? 1 : -1, touchBlocked);
+      return;
+    }
+    e.preventDefault();
+    touchBlocked = true;
+  }, { passive: false });
+
+  addEventListener("touchend", (e) => {
+    if (!tourHeld || touchFirm || touchAxis !== "y") return;
+    const t = e.changedTouches[0];
+    if (!t) return;
+    const dy = t.clientY - touchY;
+    if (Math.abs(dy) < 28) return;
+    nudgeTour(dy < 0 ? 1 : -1);
+  }, { passive: true });
 
   let swipeX = 0, swipeY = 0, swiping = false;
   if (tourStage) {
@@ -239,8 +320,10 @@
 
   addEventListener("keydown", (e) => {
     if (!tourOn) return;
-    if (e.key === "ArrowRight") { e.preventDefault(); go(1, true); }
-    if (e.key === "ArrowLeft") { e.preventDefault(); go(-1, true); }
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(1, true); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(-1, true); }
+    if (e.key === "PageDown" || e.key === " ") { e.preventDefault(); releaseTour(1, true); }
+    if (e.key === "PageUp") { e.preventDefault(); releaseTour(-1, true); }
   });
 
   const calloutPos = [
@@ -285,6 +368,7 @@
     const mobile = vw <= 860;
 
     updateChrome();
+    syncTourHold();
 
     if (heroOn && heroPhone) {
       const hp = clamp(smoothY / vh, 0, 1.2);
@@ -308,10 +392,24 @@
       });
     }
 
-    if (tourOn && tourPhoneInner && fine && !reduce) {
+    if (tourPhone && tourPhoneInner) {
       const p = poses[activeStep];
-      tourPhone.style.setProperty("--rx", (p.rx - pointer.y * 4) + "deg");
-      tourPhone.style.setProperty("--ry", (p.ry + pointer.x * 5) + "deg");
+      const tilt = mobile ? 0.55 : 1;
+      const k = reduce ? 1 : 1 - Math.pow(1 - 0.08, dt);
+      poseNow.rx = lerp(poseNow.rx, p.rx * tilt, k);
+      poseNow.ry = lerp(poseNow.ry, p.ry * tilt, k);
+      poseNow.rz = lerp(poseNow.rz, p.rz * tilt, k);
+      poseNow.tx = lerp(poseNow.tx, mobile ? 0 : p.tx, k);
+      const breathX = reduce ? 0 : Math.sin(time * 0.62) * 1.7;
+      const breathY = reduce ? 0 : Math.cos(time * 0.47) * 2.3;
+      const floatY = reduce ? 0 : Math.sin(time * 0.86) * 8;
+      const parX = fine && !reduce ? pointer.x * 4 : 0;
+      const parY = fine && !reduce ? pointer.y * 3 : 0;
+      tourPhone.style.transform = "translate3d(" + poseNow.tx + "px," + floatY + "px,0)";
+      tourPhoneInner.style.transform = "rotateX(" + (poseNow.rx + breathX - parY) + "deg) rotateY(" + (poseNow.ry + breathY + parX) + "deg) rotateZ(" + poseNow.rz + "deg)";
+      if (tourGiant && !reduce) {
+        tourGiant.style.transform = "translate(-50%,-50%) translate3d(" + (Math.sin(time * 0.22) * 22) + "px," + (Math.cos(time * 0.17) * 12) + "px,0)";
+      }
     }
 
     if (autoplayOn) {
@@ -334,6 +432,7 @@
     }
 
     giants.forEach((g) => {
+      if (g === tourGiant) return;
       const r = g.parentElement.getBoundingClientRect();
       if (r.bottom < -160 || r.top > vh + 160) return;
       const c = (r.top + r.height / 2 - vh / 2) / vh;
@@ -365,12 +464,10 @@
 
   if (heroPhone) heroPhone.firstElementChild.style.transformStyle = "preserve-3d";
   if (tourPhone) {
-    tourPhone.classList.toggle("is-float", !reduce);
     setStep(0, false);
     positionCallouts();
   }
   addEventListener("resize", () => {
-    applyPose(activeStep, innerWidth <= 860);
     positionCallouts();
   }, { passive: true });
   startLoop();
