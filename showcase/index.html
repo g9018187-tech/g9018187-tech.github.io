@@ -123,6 +123,7 @@
             <img src="./assets/hw.webp" alt="Раздел «ДЗ»" width="780" height="1688" />
             <img src="./assets/ai.webp" alt="Раздел «Нейронка»" width="780" height="1688" />
             <img src="./assets/settings.webp" alt="Раздел «Настройки»" width="780" height="1688" />
+            <span class="sheen" aria-hidden="true"></span>
           </div>
           <div class="island"></div>
         </div>
@@ -153,21 +154,13 @@
       </div>
     </div>
 
-    <div class="tour-controls">
-      <button class="tour-nav" id="tourPrev" type="button" aria-label="Предыдущий экран">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
-      </button>
-      <div class="tour-dots" id="tourDots" role="tablist" aria-label="Экраны приложения">
-        <button type="button" role="tab" data-go="0" aria-label="ЦДЗ" class="on" aria-selected="true"><i></i></button>
-        <button type="button" role="tab" data-go="1" aria-label="ДЗ" aria-selected="false"><i></i></button>
-        <button type="button" role="tab" data-go="2" aria-label="Нейронка" aria-selected="false"><i></i></button>
-        <button type="button" role="tab" data-go="3" aria-label="Настройки" aria-selected="false"><i></i></button>
-      </div>
-      <button class="tour-nav" id="tourNext" type="button" aria-label="Следующий экран">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-      </button>
+    <div class="tour-rail" id="tourDots" role="tablist" aria-label="Экраны приложения">
+      <button type="button" role="tab" data-go="0" aria-label="ЦДЗ" class="on" aria-selected="true"><i></i></button>
+      <button type="button" role="tab" data-go="1" aria-label="ДЗ" aria-selected="false"><i></i></button>
+      <button type="button" role="tab" data-go="2" aria-label="Нейронка" aria-selected="false"><i></i></button>
+      <button type="button" role="tab" data-go="3" aria-label="Настройки" aria-selected="false"><i></i></button>
     </div>
-    <p class="tour-hint">Экраны сменяются сами — можно листать свайпом или точками</p>
+    <p class="tour-hint">Медленный скролл листает экраны, сильный — ведёт дальше</p>
   </div>
 </section>
 
