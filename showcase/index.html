@@ -3,7 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#070708" />
+<meta name="theme-color" content="#070708" id="themeColor" />
+<script>
+(function () {
+  var theme = "dark";
+  try {
+    var saved = localStorage.getItem("xvigay-theme");
+    if (saved === "light" || saved === "dark") theme = saved;
+  } catch (e) {}
+  document.documentElement.setAttribute("data-theme", theme);
+  var meta = document.getElementById("themeColor");
+  if (meta) meta.setAttribute("content", theme === "light" ? "#f4efe6" : "#070708");
+})();
+</script>
 <meta name="description" content="Xvigay — помощник в МЭШ: ЦДЗ, домашние задания, Нейронка по фото и подключение электронного дневника в одном Telegram-боте." />
 <title>Xvigay — Помощник в МЭШ</title>
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
@@ -30,6 +42,10 @@
   </nav>
   <div class="nav-end">
     <a class="cta-mini" href="https://t.me/Xvigay" target="_blank" rel="noopener">Открыть бота</a>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включить светлую тему" aria-pressed="false">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.6M12 19.4V21M4.9 4.9l1.1 1.1M18 18l1.1 1.1M3 12h1.6M19.4 12H21M4.9 19.1 6 18M18 6l1.1-1.1"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 13.2A6.4 6.4 0 0 1 10.8 4.8 6.6 6.6 0 1 0 19.2 14a6.3 6.3 0 0 1-2.7-.8Z"/></svg>
+    </button>
     <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Открыть меню">
       <span></span><span></span>
     </button>
@@ -174,11 +190,13 @@
   <div class="giant fill" data-gx="0.18" aria-hidden="true">ЭЖД · МЭШ</div>
   <div class="wrap ezd-grid">
     <div class="ezd-visual" data-reveal="scale">
-      <div class="ring r2"></div><div class="ring r1"></div><div class="pulse"></div>
-      <div class="phone" data-tilt>
-        <div class="glow"></div>
-        <div class="screen"><img src="./assets/settings.webp" alt="Настройки Xvigay: блок «МЭШ» с кнопкой «Зайти в МЭШ»" width="780" height="1688" loading="lazy" /></div>
-        <div class="island"></div>
+      <div class="ezd-stage">
+        <div class="ring r2"></div><div class="ring r1"></div><div class="pulse"></div>
+        <div class="phone" data-tilt>
+          <div class="glow"></div>
+          <div class="screen"><img src="./assets/settings.webp" alt="Настройки Xvigay: блок «МЭШ» с кнопкой «Зайти в МЭШ»" width="780" height="1688" loading="lazy" /></div>
+          <div class="island"></div>
+        </div>
       </div>
       <div class="flow f1" data-par="-0.05"><span class="sq">М</span><div><small>Шаг 1</small>Зайти в МЭШ</div></div>
       <div class="flow f2" data-par="0.05"><span class="sq">✓</span><div><small>Шаг 2</small>Вход через mos.ru</div></div>
