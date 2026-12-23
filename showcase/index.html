@@ -18,14 +18,19 @@
 
 <header class="nav" id="nav">
   <a class="logo" href="#top"><i></i>Xvigay</a>
-  <nav aria-label="Разделы">
+  <nav id="navMenu" aria-label="Разделы">
     <a href="#features">Возможности</a>
     <a href="#inside">Внутри</a>
     <a href="#ezd">ЭЖД</a>
     <a href="#anatomy">Детали</a>
     <a href="#plans">Тарифы</a>
   </nav>
-  <a class="cta-mini" href="https://t.me/Xvigay" target="_blank" rel="noopener">Открыть бота</a>
+  <div class="nav-end">
+    <a class="cta-mini" href="https://t.me/Xvigay" target="_blank" rel="noopener">Открыть бота</a>
+    <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Открыть меню">
+      <span></span><span></span>
+    </button>
+  </div>
 </header>
 
 <main>
@@ -93,18 +98,31 @@
 
 <!-- ================= TOUR ================= -->
 <section class="tour" id="inside" data-scene="tour">
-  <div class="tour-sticky">
+  <div class="tour-shell">
     <div class="giant" id="tourGiant" aria-hidden="true">ЦДЗ</div>
     <div class="tour-head"><span class="eyebrow">Внутри бота</span></div>
-    <div class="tour-stage">
+    <div class="tour-stage" id="tourStage">
+      <div class="tour-copy left" id="tourCopyL">
+        <div class="step" data-step="1">
+          <span class="k">02</span><h3>ДЗ — домашка по предметам</h3>
+          <p>Домашние задания разложены по срокам: сначала то, что на завтра, потом остальные дни.</p>
+          <ul><li>Блок «На завтра» — что нужно сделать к следующему дню</li><li>Блок «Позже» — задания на ближайшие дни</li><li>Номера упражнений и темы по каждому предмету</li></ul>
+        </div>
+        <div class="step" data-step="3">
+          <span class="k">04</span><h3>Настройки — подписка, профиль и МЭШ</h3>
+          <p>Здесь видно вашу подписку и аккаунт, настраивается внешний вид и подключается электронный дневник.</p>
+          <ul><li>Подписка и аккаунт Telegram</li><li>Язык, тема, цвет переливания, уведомления</li><li>Блок «МЭШ» с кнопкой «Зайти в МЭШ»</li></ul>
+        </div>
+      </div>
+
       <div class="tour-phone" id="tourPhone">
         <div class="phone">
           <div class="glow"></div>
           <div class="screen">
             <img class="on" src="./assets/cdz.webp" alt="Раздел «ЦДЗ»" width="780" height="1688" />
-            <img src="./assets/hw.webp" alt="Раздел «ДЗ»" width="780" height="1688" loading="lazy" />
-            <img src="./assets/ai.webp" alt="Раздел «Нейронка»" width="780" height="1688" loading="lazy" />
-            <img src="./assets/settings.webp" alt="Раздел «Настройки»" width="780" height="1688" loading="lazy" />
+            <img src="./assets/hw.webp" alt="Раздел «ДЗ»" width="780" height="1688" />
+            <img src="./assets/ai.webp" alt="Раздел «Нейронка»" width="780" height="1688" />
+            <img src="./assets/settings.webp" alt="Раздел «Настройки»" width="780" height="1688" />
           </div>
           <div class="island"></div>
         </div>
@@ -122,21 +140,9 @@
           <ul><li>Кнопка «+» — фото или файл</li><li>«Распознанный текст» показывает, что прочитала нейросеть</li><li>Режимы «Рассуждение» и «Поиск»</li></ul>
         </div>
       </div>
-      <div class="tour-copy left" id="tourCopyL">
-        <div class="step" data-step="1">
-          <span class="k">02</span><h3>ДЗ — домашка по предметам</h3>
-          <p>Домашние задания разложены по срокам: сначала то, что на завтра, потом остальные дни.</p>
-          <ul><li>Блок «На завтра» — что нужно сделать к следующему дню</li><li>Блок «Позже» — задания на ближайшие дни</li><li>Номера упражнений и темы по каждому предмету</li></ul>
-        </div>
-        <div class="step" data-step="3">
-          <span class="k">04</span><h3>Настройки — подписка, профиль и МЭШ</h3>
-          <p>Здесь видно вашу подписку и аккаунт, настраивается внешний вид и подключается электронный дневник.</p>
-          <ul><li>Подписка и аккаунт Telegram</li><li>Язык, тема, цвет переливания, уведомления</li><li>Блок «МЭШ» с кнопкой «Зайти в МЭШ»</li></ul>
-        </div>
-      </div>
 
       <div class="callouts" id="callouts" aria-hidden="true">
-        <div class="callout" data-for="0" style="--x:0"><span class="tx">Фильтр «Все / Важные»</span><span class="ln"></span><span class="dot"></span></div>
+        <div class="callout" data-for="0"><span class="tx">Фильтр «Все / Важные»</span><span class="ln"></span><span class="dot"></span></div>
         <div class="callout r" data-for="0"><span class="tx">Срок и статус задания</span><span class="ln"></span><span class="dot"></span></div>
         <div class="callout" data-for="1"><span class="tx">«На завтра» и «Позже»</span><span class="ln"></span><span class="dot"></span></div>
         <div class="callout r" data-for="1"><span class="tx">Дата, к которой задано</span><span class="ln"></span><span class="dot"></span></div>
@@ -146,10 +152,22 @@
         <div class="callout r" data-for="3"><span class="tx">«Зайти в МЭШ»</span><span class="ln"></span><span class="dot"></span></div>
       </div>
     </div>
-    <div class="tour-dots" id="tourDots" aria-label="Экраны приложения">
-      <button data-go="0" aria-label="ЦДЗ" class="on"></button><button data-go="1" aria-label="ДЗ"></button><button data-go="2" aria-label="Нейронка"></button><button data-go="3" aria-label="Настройки"></button>
+
+    <div class="tour-controls">
+      <button class="tour-nav" id="tourPrev" type="button" aria-label="Предыдущий экран">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+      </button>
+      <div class="tour-dots" id="tourDots" role="tablist" aria-label="Экраны приложения">
+        <button type="button" role="tab" data-go="0" aria-label="ЦДЗ" class="on" aria-selected="true"><i></i></button>
+        <button type="button" role="tab" data-go="1" aria-label="ДЗ" aria-selected="false"><i></i></button>
+        <button type="button" role="tab" data-go="2" aria-label="Нейронка" aria-selected="false"><i></i></button>
+        <button type="button" role="tab" data-go="3" aria-label="Настройки" aria-selected="false"><i></i></button>
+      </div>
+      <button class="tour-nav" id="tourNext" type="button" aria-label="Следующий экран">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
     </div>
-    <div class="tour-bar"><i id="tourBar"></i></div>
+    <p class="tour-hint">Экраны сменяются сами — можно листать свайпом или точками</p>
   </div>
 </section>
 
