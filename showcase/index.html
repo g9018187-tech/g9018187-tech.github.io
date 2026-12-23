@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#070708" />
+<meta name="description" content="Xvigay — помощник в МЭШ: ЦДЗ, домашние задания, Нейронка по фото и подключение электронного дневника в одном Telegram-боте." />
+<title>Xvigay — Помощник в МЭШ</title>
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+<link rel="preload" href="./assets/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="./assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="./assets/cdz.webp" as="image" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="spot a" data-par="0.04"></div><div class="spot b" data-par="-0.05"></div><div class="spot c" data-par="0.03"></div><canvas id="dust"></canvas><div class="grain"></div><div class="vig"></div></div>
+<div class="progress" id="progress"></div>
+
+<header class="nav" id="nav">
+  <a class="logo" href="#top"><i></i>Xvigay</a>
+  <nav aria-label="Разделы">
+    <a href="#features">Возможности</a>
+    <a href="#inside">Внутри</a>
+    <a href="#ezd">ЭЖД</a>
+    <a href="#anatomy">Детали</a>
+    <a href="#plans">Тарифы</a>
+  </nav>
+  <a class="cta-mini" href="https://t.me/Xvigay" target="_blank" rel="noopener">Открыть бота</a>
+</header>
+
+<main>
+<!-- ================= HERO ================= -->
+<section class="hero" id="top" data-scene="hero">
+  <div class="giant" data-gx="0.25" aria-hidden="true">XVIGAY</div>
+  <div class="hero-stage">
+        <div class="orbit o1" data-par="-0.03"></div>
+    <div class="orbit o2"></div>
+    <div class="orbit o3" data-par="-0.06"></div>
+    <div class="hero-phone-pos"><div class="hero-phone" id="heroPhone" data-tilt>
+      <div class="phone">
+        <div class="glow"></div>
+        <div class="screen"><img src="./assets/cdz.webp" alt="Экран «ЦДЗ» в приложении Xvigay: список цифровых заданий по предметам со сроками и статусами" width="780" height="1688" /></div>
+        <div class="island"></div>
+      </div>
+    </div>
+    </div>
+    <div class="chip c1" data-par="-0.08"><b></b>ЦДЗ со сроками и статусами</div>
+    <div class="chip c2" data-par="0.06"><b></b>ДЗ на завтра — одним списком</div>
+    <div class="chip c3" data-par="-0.04"><b></b>Нейронка решает по фото</div>
+
+    <div class="hero-copy">
+      <div data-reveal><span class="eyebrow">Помощник в МЭШ</span></div>
+      <h1 data-reveal style="--d:1"><span>Электронный дневник,</span><span class="thin">собранный заранее.</span></h1>
+      <p data-reveal style="--d:2">Xvigay подключается к МЭШ, собирает цифровые задания и домашку, помогает решить ЦДЗ и отвечает на вопросы по фото. Всё — прямо в Telegram.</p>
+      <div class="hero-actions" data-reveal style="--d:3">
+        <a class="btn primary" href="https://t.me/Xvigay" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 3.5 2.8 10.7c-.9.3-.9 1.5.1 1.8l4.7 1.5 1.8 5.6c.3.8 1.3 1 1.9.3l2.5-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7l3-15.2c.2-.9-.7-1.6-1.9-1.3Z"/><path d="m7.6 14 10.8-7.6-8.3 8.8"/></svg>Открыть @Xvigay</a>
+        <a class="btn ghost" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/></svg>Личный кабинет</a>
+      </div>
+    </div>
+
+    <div class="hero-side" aria-hidden="true">
+      <div data-reveal="right"><b>4</b><span>раздела внутри</span></div>
+      <div data-reveal="right" style="--d:1"><b>3</b><span>тарифа</span></div>
+      <div data-reveal="right" style="--d:2"><b>+3</b><span>дня Лайт за друга</span></div>
+    </div>
+    <div class="scroll-hint" aria-hidden="true">Листайте<i></i></div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true"><div class="track">
+  <span>ЦДЗ</span><span>Домашние задания</span><span>Нейронка</span><span>Решение по фото</span><span>Подключение МЭШ</span><span>Аккаунты МЭШ</span><span>Реферальная система</span>
+  <span>ЦДЗ</span><span>Домашние задания</span><span>Нейронка</span><span>Решение по фото</span><span>Подключение МЭШ</span><span>Аккаунты МЭШ</span><span>Реферальная система</span>
+</div></div>
+
+<!-- ================= FEATURES ================= -->
+<section class="features" id="features">
+  <div class="giant fill" data-gx="-0.2" aria-hidden="true">УМЕНИЯ</div>
+  <div class="wrap">
+    <div class="sec-head">
+      <div data-reveal><span class="eyebrow">Возможности</span><h2>Что умеет <em>Xvigay</em></h2></div>
+      <p class="lead" data-reveal="right">Бот берёт на себя рутину электронного дневника: показывает, что задано, помогает с цифровыми заданиями и объясняет задачи. Ниже — всё, что он делает.</p>
+    </div>
+    <div class="cards">
+      <article class="card" data-reveal data-tiltcard><span class="num">01</span><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5Z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H20M9 8h7M9 11.5h5"/></svg></div><h3>Интеграция с МЭШ и ЭЖД</h3><p>Подключите электронный дневник в настройках кнопкой «Зайти в МЭШ» или через чат с ботом — по ссылке mos.ru или по токену. После подключения задания приходят из вашего дневника.</p></article>
+      <article class="card" data-reveal data-tiltcard style="--d:1"><span class="num">02</span><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13l1.6 1.6L15 11M10 18h6"/></svg></div><h3>Умное решение ЦДЗ</h3><p>Все цифровые задания в одном списке: предмет, название, срок и статус — «К сроку», «Сдано» или «Просрочено». Фильтр «Важные» оставляет задания с пометкой «выполнить ЦДЗ». Кнопка «Решить» запускает решение.</p></article>
+      <article class="card" data-reveal data-tiltcard style="--d:2"><span class="num">03</span><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><circle cx="12" cy="12" r="3"/><path d="m17 17 2.5 2.5"/></svg></div><h3>ИИ-решение по фото</h3><p>Сфотографируйте страницу учебника или тетради — Нейронка распознает текст задания и напишет ответ с ходом решения. Режимы «Рассуждение» и «Поиск», можно просто задать вопрос текстом.</p></article>
+      <article class="card" data-reveal data-tiltcard><span class="num">04</span><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h5M8 17h3"/></svg></div><h3>Домашние задания</h3><p>Раздел «ДЗ» делит задания на «На завтра» и «Позже»: по каждому предмету видно, что задано и к какой дате. Не нужно листать дневник по дням.</p></article>
+      <article class="card" data-reveal data-tiltcard style="--d:1"><span class="num">05</span><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg></div><h3>Друзья и бонусные дни</h3><p>Пригласите друга по своей ссылке — за каждого пришедшего в копилку падает +3 дня тарифа Лайт. Бонус можно активировать в любой момент.</p></article>
+      <article class="card" data-reveal data-tiltcard style="--d:2"><span class="num">06</span><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></div><h3>Тарифы и оформление</h3><p>Лайт, Про и Премиум — оплата звёздами Telegram или в рублях. Плюс тёмная и светлая тема, язык, свой цвет переливания кнопок и уведомления.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TOUR ================= -->
+<section class="tour" id="inside" data-scene="tour">
+  <div class="tour-sticky">
+    <div class="giant" id="tourGiant" aria-hidden="true">ЦДЗ</div>
+    <div class="tour-head"><span class="eyebrow">Внутри бота</span></div>
+    <div class="tour-stage">
+      <div class="tour-phone" id="tourPhone">
+        <div class="phone">
+          <div class="glow"></div>
+          <div class="screen">
+            <img class="on" src="./assets/cdz.webp" alt="Раздел «ЦДЗ»" width="780" height="1688" />
+            <img src="./assets/hw.webp" alt="Раздел «ДЗ»" width="780" height="1688" loading="lazy" />
+            <img src="./assets/ai.webp" alt="Раздел «Нейронка»" width="780" height="1688" loading="lazy" />
+            <img src="./assets/settings.webp" alt="Раздел «Настройки»" width="780" height="1688" loading="lazy" />
+          </div>
+          <div class="island"></div>
+        </div>
+      </div>
+
+      <div class="tour-copy right" id="tourCopyR">
+        <div class="step on" data-step="0">
+          <span class="k">01</span><h3>ЦДЗ — все цифровые задания рядом</h3>
+          <p>Главный экран приложения. Цифровые задания из дневника собраны списком — от новых к уже сданным.</p>
+          <ul><li>Предмет, название задания и дата сдачи</li><li>Статусы «К сроку», «Сдано», «Просрочено»</li><li>Вкладки «Все» и «Важные»</li></ul>
+        </div>
+        <div class="step" data-step="2">
+          <span class="k">03</span><h3>Нейронка — снимок и решение</h3>
+          <p>ИИ-помощник по учёбе. Прикрепите фото задания или напишите вопрос — получите распознанный текст и ответ.</p>
+          <ul><li>Кнопка «+» — фото или файл</li><li>«Распознанный текст» показывает, что прочитала нейросеть</li><li>Режимы «Рассуждение» и «Поиск»</li></ul>
+        </div>
+      </div>
+      <div class="tour-copy left" id="tourCopyL">
+        <div class="step" data-step="1">
+          <span class="k">02</span><h3>ДЗ — домашка по предметам</h3>
+          <p>Домашние задания разложены по срокам: сначала то, что на завтра, потом остальные дни.</p>
+          <ul><li>Блок «На завтра» — что нужно сделать к следующему дню</li><li>Блок «Позже» — задания на ближайшие дни</li><li>Номера упражнений и темы по каждому предмету</li></ul>
+        </div>
+        <div class="step" data-step="3">
+          <span class="k">04</span><h3>Настройки — подписка, профиль и МЭШ</h3>
+          <p>Здесь видно вашу подписку и аккаунт, настраивается внешний вид и подключается электронный дневник.</p>
+          <ul><li>Подписка и аккаунт Telegram</li><li>Язык, тема, цвет переливания, уведомления</li><li>Блок «МЭШ» с кнопкой «Зайти в МЭШ»</li></ul>
+        </div>
+      </div>
+
+      <div class="callouts" id="callouts" aria-hidden="true">
+        <div class="callout" data-for="0" style="--x:0"><span class="tx">Фильтр «Все / Важные»</span><span class="ln"></span><span class="dot"></span></div>
+        <div class="callout r" data-for="0"><span class="tx">Срок и статус задания</span><span class="ln"></span><span class="dot"></span></div>
+        <div class="callout" data-for="1"><span class="tx">«На завтра» и «Позже»</span><span class="ln"></span><span class="dot"></span></div>
+        <div class="callout r" data-for="1"><span class="tx">Дата, к которой задано</span><span class="ln"></span><span class="dot"></span></div>
+        <div class="callout" data-for="2"><span class="tx">Распознанный текст и ответ</span><span class="ln"></span><span class="dot"></span></div>
+        <div class="callout r" data-for="2"><span class="tx">«+» — прикрепить фото</span><span class="ln"></span><span class="dot"></span></div>
+        <div class="callout" data-for="3"><span class="tx">Подписка и аккаунт</span><span class="ln"></span><span class="dot"></span></div>
+        <div class="callout r" data-for="3"><span class="tx">«Зайти в МЭШ»</span><span class="ln"></span><span class="dot"></span></div>
+      </div>
+    </div>
+    <div class="tour-dots" id="tourDots" aria-label="Экраны приложения">
+      <button data-go="0" aria-label="ЦДЗ" class="on"></button><button data-go="1" aria-label="ДЗ"></button><button data-go="2" aria-label="Нейронка"></button><button data-go="3" aria-label="Настройки"></button>
+    </div>
+    <div class="tour-bar"><i id="tourBar"></i></div>
+  </div>
+</section>
+
+<!-- ================= EZD ================= -->
+<section class="ezd" id="ezd">
+  <div class="giant fill" data-gx="0.18" aria-hidden="true">ЭЖД · МЭШ</div>
+  <div class="wrap ezd-grid">
+    <div class="ezd-visual" data-reveal="scale">
+      <div class="ring r2"></div><div class="ring r1"></div><div class="pulse"></div>
+      <div class="phone" data-tilt>
+        <div class="glow"></div>
+        <div class="screen"><img src="./assets/settings.webp" alt="Настройки Xvigay: блок «МЭШ» с кнопкой «Зайти в МЭШ»" width="780" height="1688" loading="lazy" /></div>
+        <div class="island"></div>
+      </div>
+      <div class="flow f1" data-par="-0.05"><span class="sq">М</span><div><small>Шаг 1</small>Зайти в МЭШ</div></div>
+      <div class="flow f2" data-par="0.05"><span class="sq">✓</span><div><small>Шаг 2</small>Вход через mos.ru</div></div>
+      <div class="flow f3" data-par="-0.03"><span class="sq">⇄</span><div><small>Шаг 3</small>Дневник подключён</div></div>
+    </div>
+    <div>
+      <div data-reveal><span class="eyebrow">Подключение ЭЖД</span></div>
+      <h2 data-reveal style="--d:1">Что открывается, когда подключаешь <em>ЭЖД</em></h2>
+      <p class="lead" data-reveal style="--d:2">Пока дневник не подключён, приложение показывает демо-данные — на экране видна пометка «Демо-данные». После подключения МЭШ бот получает задания из вашего электронного дневника.</p>
+      <div class="ezd-list">
+        <div class="ezd-item" data-reveal><span class="n">01</span><div><h3>Ваши настоящие ЦДЗ</h3><p>Вместо демо-списка — цифровые задания из вашего дневника: предмет, название, срок сдачи и статус. Бот сам отделяет ЦДЗ от обычной домашки и отмечает важные задания «выполнить ЦДЗ».</p></div></div>
+        <div class="ezd-item" data-reveal style="--d:1"><span class="n">02</span><div><h3>Домашние задания на завтра и позже</h3><p>Домашка по всем предметам с датами, номерами упражнений и прикреплёнными материалами — в разделе «ДЗ», разложенная на «На завтра» и «Позже».</p></div></div>
+        <div class="ezd-item" data-reveal style="--d:2"><span class="n">03</span><div><h3>Решение ЦДЗ</h3><p>С подпиской задания из списка можно отправить на решение кнопкой «Решить» — ответ приходит в том же окне.</p></div></div>
+        <div class="ezd-item" data-reveal style="--d:3"><span class="n">04</span><div><h3>Профиль ученика и школа</h3><p>Бот подтягивает имя ученика и школу из профиля дневника и показывает, какой аккаунт подключён.</p></div></div>
+        <div class="ezd-item" data-reveal style="--d:4"><span class="n">05</span><div><h3>Несколько аккаунтов МЭШ</h3><p>На тарифе Про и выше можно подключить до 3 аккаунтов МЭШ и быстро переключаться между ними — удобно, если следите за дневниками нескольких детей.</p></div></div>
+        <div class="ezd-item" data-reveal style="--d:5"><span class="n">06</span><div><h3>Простое подключение и отключение</h3><p>В чате бота есть два способа: по ссылке — открыть, войти и подтвердить вход, или по токену. В любой момент дневник можно переподключить или отключить.</p></div></div>
+      </div>
+      <p class="note" data-reveal>Подключение идёт через официальный вход mos.ru. Если у вас включён VPN, на время входа его лучше выключить.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ANATOMY ================= -->
+<section class="anatomy" id="anatomy">
+  <div class="wrap">
+    <div class="sec-head">
+      <div data-reveal><span class="eyebrow">Детали</span><h2>Каждый раздел — <em>по полочкам</em></h2></div>
+      <p class="lead" data-reveal="right">Разбираем экраны приложения: что означает каждая кнопка, подпись и статус.</p>
+    </div>
+    <div class="anat-grid">
+      <article class="anat" data-reveal="left">
+        <div class="shot"><img src="./assets/cdz.webp" alt="Скриншот раздела «ЦДЗ»" loading="lazy" width="780" height="1688" /></div>
+        <div><span class="lbl">Раздел 01</span><h3>ЦДЗ</h3>
+          <dl>
+            <div><dt>Все / Важные</dt><dd>Показать все задания или только важные — с пометкой «выполнить ЦДЗ».</dd></div>
+            <div><dt>Демо-данные</dt><dd>Пометка в углу: дневник ещё не подключён, показан пример.</dd></div>
+            <div><dt>Строка задания</dt><dd>Предмет, название, дата сдачи справа.</dd></div>
+            <div><dt>К сроку</dt><dd>Серым — задание ещё можно сдать вовремя.</dd></div>
+            <div><dt>Сдано</dt><dd>Зелёным — задание уже выполнено.</dd></div>
+            <div><dt>Просрочено</dt><dd>Красным — срок сдачи прошёл.</dd></div>
+          </dl></div>
+      </article>
+      <article class="anat" data-reveal="right">
+        <div class="shot"><img src="./assets/hw.webp" alt="Скриншот раздела «ДЗ»" loading="lazy" width="780" height="1688" /></div>
+        <div><span class="lbl">Раздел 02</span><h3>ДЗ</h3>
+          <dl>
+            <div><dt>На завтра</dt><dd>Задания, которые нужно сделать к следующему учебному дню.</dd></div>
+            <div><dt>Позже</dt><dd>Задания на последующие дни.</dd></div>
+            <div><dt>Предмет</dt><dd>Название предмета и что именно задано: номера, сочинение, параграф, конспект.</dd></div>
+            <div><dt>Дата</dt><dd>Справа — день, к которому задано задание.</dd></div>
+          </dl></div>
+      </article>
+      <article class="anat" data-reveal="left">
+        <div class="shot"><img src="./assets/ai.webp" alt="Скриншот раздела «Нейронка»" loading="lazy" width="780" height="1688" /></div>
+        <div><span class="lbl">Раздел 03</span><h3>Нейронка</h3>
+          <dl>
+            <div><dt>Заголовок</dt><dd>Какое задание решается, например «Решите №214».</dd></div>
+            <div><dt>Распознанный текст</dt><dd>Текст задания, который нейросеть прочитала с фото.</dd></div>
+            <div><dt>Ответ</dt><dd>Решение с пояснением, а не только итог.</dd></div>
+            <div><dt>«+»</dt><dd>Прикрепить фото или файл с заданием.</dd></div>
+            <div><dt>Рассуждение / Поиск</dt><dd>Режим подробного разбора или режим с поиском.</dd></div>
+          </dl></div>
+      </article>
+      <article class="anat" data-reveal="right">
+        <div class="shot"><img src="./assets/settings.webp" alt="Скриншот раздела «Настройки»" loading="lazy" width="780" height="1688" /></div>
+        <div><span class="lbl">Раздел 04</span><h3>Настройки</h3>
+          <dl>
+            <div><dt>Подписка</dt><dd>Текущий тариф и срок, переход к оформлению или смене подписки.</dd></div>
+            <div><dt>Аккаунт</dt><dd>Имя, ник и Telegram ID, статус подписки.</dd></div>
+            <div><dt>Общее</dt><dd>Язык, тема, цвет переливания кнопок, статичные кнопки, уведомления.</dd></div>
+            <div><dt>МЭШ</dt><dd>Кнопка «Зайти в МЭШ» и статус: «Подключено» или «Не подключено».</dd></div>
+          </dl></div>
+      </article>
+      <article class="anat full" data-reveal>
+        <div class="shot"><img src="./assets/weblogin.webp" alt="Веб-кабинет Xvigay: вход по коду из бота" loading="lazy" width="780" height="1688" /></div>
+        <div><span class="lbl">Веб-кабинет</span><h3>Вход на сайте</h3>
+          <dl>
+            <div><dt>Ник Telegram</dt><dd>Укажите свой @username на сайте.</dd></div>
+            <div><dt>Получить код</dt><dd>Бот @Xvigay пришлёт код в Telegram.</dd></div>
+            <div><dt>Вход</dt><dd>Введите код — откроется ваш профиль и подписка.</dd></div>
+          </dl></div>
+        <div><span class="lbl">Нижняя панель</span><h3>Навигация</h3>
+          <dl>
+            <div><dt>ЦДЗ · ДЗ · Нейронка · Настройки</dt><dd>Четыре кнопки внизу переключают разделы, активная подсвечена красным.</dd></div>
+            <div><dt>Пригласить друга</dt><dd>В меню бота — ваша реферальная ссылка и копилка бонусных дней.</dd></div>
+          </dl></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= REFERRAL ================= -->
+<section class="ref" id="ref">
+  <div class="wrap">
+    <div class="ref-box">
+      <span class="bonus" aria-hidden="true">+3</span>
+      <div>
+        <div data-reveal><span class="eyebrow">Реферальная система</span></div>
+        <h2 data-reveal style="--d:1">Зови друзей — получай <em>дни Лайт</em></h2>
+        <p class="lead" data-reveal style="--d:2">За каждого друга, который пришёл по вашей ссылке, начисляется +3 дня тарифа Лайт. Дни копятся в копилке, и активировать их можно когда удобно.</p>
+      </div>
+      <div class="steps3">
+        <div data-reveal="right"><b>1</b><span>В меню бота нажмите «👥 Пригласить друга (+3 дня Лайт)».</span></div>
+        <div data-reveal="right" style="--d:1"><b>2</b><span>Отправьте другу ссылку или скопируйте её.</span></div>
+        <div data-reveal="right" style="--d:2"><b>3</b><span>Друг заходит в бота — вам приходит уведомление, а +3 дня Лайт падают в копилку.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRICING ================= -->
+<section class="pricing" id="plans">
+  <div class="giant fill" data-gx="-0.15" aria-hidden="true">ТАРИФЫ</div>
+  <div class="wrap">
+    <div class="sec-head">
+      <div data-reveal><span class="eyebrow">Подписка</span><h2>Три тарифа — <em>выбирайте свой</em></h2></div>
+      <p class="lead" data-reveal="right">Оплата звёздами Telegram или в рублях. При оплате на 3, 6 или 12 месяцев действует скидка.</p>
+    </div>
+    <div class="plans">
+      <article class="plan" data-reveal>
+        <div class="name">Лайт</div>
+        <div class="price"><b>199 ₽</b><span>/ месяц</span></div>
+        <div class="stars">или 120 ⭐ в месяц</div>
+        <ul><li>Решение ЦДЗ</li><li>ДЗ на завтра</li><li>1 аккаунт МЭШ</li></ul>
+        <a class="btn ghost" href="https://t.me/Xvigay" target="_blank" rel="noopener">Выбрать в боте</a>
+      </article>
+      <article class="plan hot" data-reveal style="--d:1">
+        <span class="badge">Больше аккаунтов</span>
+        <div class="name">Про</div>
+        <div class="price"><b>299 ₽</b><span>/ месяц</span></div>
+        <div class="stars">или 168 ⭐ в месяц</div>
+        <ul><li>Всё из Лайт</li><li>До 3 аккаунтов МЭШ с быстрым переключением</li></ul>
+        <a class="btn primary" href="https://t.me/Xvigay" target="_blank" rel="noopener">Выбрать в боте</a>
+      </article>
+      <article class="plan" data-reveal style="--d:2">
+        <div class="name">Премиум</div>
+        <div class="price"><b>349 ₽</b><span>/ месяц</span></div>
+        <div class="stars">или 192 ⭐ в месяц</div>
+        <ul><li>Всё из Про</li><li>Нейронка — помощник по учёбе</li></ul>
+        <div class="soon">Покупка Премиум пока в разработке, уже выданные подписки работают.</div>
+        <a class="btn ghost" href="https://t.me/Xvigay" target="_blank" rel="noopener">Открыть бота</a>
+      </article>
+    </div>
+    <div class="trial" data-reveal>
+      <div><b>Пробная подписка на 3 дня</b><br /><span>Бесплатно, один раз — чтобы попробовать бота до оплаты.</span></div>
+      <a class="btn ghost" href="https://t.me/Xvigay" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 3.5 2.8 10.7c-.9.3-.9 1.5.1 1.8l4.7 1.5 1.8 5.6c.3.8 1.3 1 1.9.3l2.5-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7l3-15.2c.2-.9-.7-1.6-1.9-1.3Z"/><path d="m7.6 14 10.8-7.6-8.3 8.8"/></svg>Попробовать</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FINALE ================= -->
+<section class="finale" id="start" data-scene="finale">
+  <div class="giant" data-gx="0.2" aria-hidden="true">НАЧАТЬ</div>
+  <div class="finale-inner">
+    <div class="phones" aria-hidden="true">
+      <div class="phone p2"><div class="screen"><img src="./assets/hw.webp" alt="" loading="lazy" /></div><div class="island"></div></div>
+      <div class="phone p3"><div class="screen"><img src="./assets/settings.webp" alt="" loading="lazy" /></div><div class="island"></div></div>
+      <div class="phone p1"><div class="glow"></div><div class="screen"><img src="./assets/cdz.webp" alt="" loading="lazy" /></div><div class="island"></div></div>
+    </div>
+    <div data-reveal><span class="eyebrow">Xvigay · Помощник в МЭШ</span></div>
+    <h2 data-reveal style="--d:1">Дневник под контролем.<br /><em>Начните сегодня.</em></h2>
+    <p data-reveal style="--d:2">Откройте бота в Telegram или войдите в личный кабинет на сайте.</p>
+    <div class="hero-actions" data-reveal style="--d:3">
+      <a class="btn primary" href="https://t.me/Xvigay" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 3.5 2.8 10.7c-.9.3-.9 1.5.1 1.8l4.7 1.5 1.8 5.6c.3.8 1.3 1 1.9.3l2.5-2.7 4.8 3.5c.7.5 1.6.1 1.8-.7l3-15.2c.2-.9-.7-1.6-1.9-1.3Z"/><path d="m7.6 14 10.8-7.6-8.3 8.8"/></svg>Открыть @Xvigay</a>
+      <a class="btn ghost" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/></svg>Личный кабинет</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>© 2026 Xvigay — Помощник в МЭШ</span>
+  <span><a href="https://t.me/Xvigay" target="_blank" rel="noopener">Поддержка: @Xvigay</a> · <a href="../">Личный кабинет</a></span>
+</footer>
+
+<script src="./app.js" defer></script>
+</body>
+</html>
