@@ -10,6 +10,9 @@
 <link rel="preload" href="./assets/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="./assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="./assets/cdz.webp" as="image" />
+<link rel="preload" href="./assets/hw.webp" as="image" />
+<link rel="preload" href="./assets/ai.webp" as="image" />
+<link rel="preload" href="./assets/settings.webp" as="image" />
 <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -98,6 +101,7 @@
 
 <!-- ================= TOUR ================= -->
 <section class="tour" id="inside" data-scene="tour">
+  <div class="tour-pin">
   <div class="tour-shell">
     <div class="giant" id="tourGiant" aria-hidden="true">ЦДЗ</div>
     <div class="tour-head"><span class="eyebrow">Внутри бота</span></div>
@@ -119,10 +123,10 @@
         <div class="phone">
           <div class="glow"></div>
           <div class="screen">
-            <img class="on" src="./assets/cdz.webp" alt="Раздел «ЦДЗ»" width="780" height="1688" />
-            <img src="./assets/hw.webp" alt="Раздел «ДЗ»" width="780" height="1688" />
-            <img src="./assets/ai.webp" alt="Раздел «Нейронка»" width="780" height="1688" />
-            <img src="./assets/settings.webp" alt="Раздел «Настройки»" width="780" height="1688" />
+            <img class="on" src="./assets/cdz.webp" alt="Раздел «ЦДЗ»" width="780" height="1688" decoding="async" />
+            <img src="./assets/hw.webp" alt="Раздел «ДЗ»" width="780" height="1688" decoding="async" />
+            <img src="./assets/ai.webp" alt="Раздел «Нейронка»" width="780" height="1688" decoding="async" />
+            <img src="./assets/settings.webp" alt="Раздел «Настройки»" width="780" height="1688" decoding="async" />
             <span class="sheen" aria-hidden="true"></span>
           </div>
           <div class="island"></div>
@@ -160,7 +164,8 @@
       <button type="button" role="tab" data-go="2" aria-label="Нейронка" aria-selected="false"><i></i></button>
       <button type="button" role="tab" data-go="3" aria-label="Настройки" aria-selected="false"><i></i></button>
     </div>
-    <p class="tour-hint">Медленный скролл листает экраны, сильный — ведёт дальше</p>
+    <p class="tour-hint">Листайте спокойно — экраны сменяются по очереди</p>
+  </div>
   </div>
 </section>
 

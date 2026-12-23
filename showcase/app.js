@@ -5,7 +5,7 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = (t) => 1 - Math.pow(1 - t, 3);
   const smooth = (t) => t * t * (3 - 2 * t);
-  const AUTOPLAY_MS = 5200;
+  const AUTOPLAY_MS = 7600;
 
   /* ---------- reveal on scroll ---------- */
   const io = new IntersectionObserver((entries) => {
@@ -109,9 +109,7 @@
   let heroOn = true, tourOn = false, finaleOn = false, pageOn = !document.hidden;
   let activeStep = 0, autoplayOn = false, autoplayStart = 0, autoplayPausedAt = 0, holding = false;
   let raf = 0;
-  let tourHeld = false, tourReleased = false;
-  let wheelAcc = 0, wheelAt = 0, stepLockUntil = 0;
-  let touchY = 0, touchX = 0, touchT = 0, touchFirm = false, touchAxis = "", touchBlocked = false;
+  let tourScrollStep = 0, scrollSyncing = false, screenStep = 0;
   const poseNow = { rx: 5, ry: -16, rz: -3, tx: -10, ty: 0 };
 
   addEventListener("scroll", () => { sy = scrollY; }, { passive: true });
@@ -136,45 +134,45 @@
   if (tour) vis.observe(tour);
   if (finale) vis.observe(finale);
 
-  function tourInPlay() {
+  function tourPinned() {
     if (!tour) return false;
     const r = tour.getBoundingClientRect();
-    return r.top <= 96 && r.bottom >= innerHeight * 0.72;
+    return r.top <= 2 && r.bottom >= innerHeight - 2;
   }
 
-  function syncTourHold() {
-    const inPlay = tourInPlay();
-    if (!inPlay) {
-      tourHeld = false;
-      tourReleased = false;
-      return;
-    }
-    if (!tourReleased) tourHeld = true;
+  function tourSpan() {
+    return Math.max(1, tour.offsetHeight - innerHeight);
   }
 
-  function releaseTour(dir, jump) {
-    tourHeld = false;
-    tourReleased = true;
-    wheelAcc = 0;
-    if (!jump) return;
-    const r = tour.getBoundingClientRect();
-    const target = dir > 0 ? scrollY + Math.max(innerHeight * 0.72, r.bottom - innerHeight * 0.18) : Math.max(0, scrollY + r.top - innerHeight * 0.2);
-    scrollTo({ top: target, behavior: reduce ? "auto" : "smooth" });
+  function stepFromScroll() {
+    const p = clamp((scrollY - tour.offsetTop) / tourSpan(), 0, 0.999);
+    return Math.min(3, Math.floor(p * 4));
   }
 
-  function nudgeTour(dir) {
-    const now = performance.now();
-    if (now < stepLockUntil) return;
-    stepLockUntil = now + 420;
-    if (dir > 0 && activeStep === 3) {
-      releaseTour(1, true);
-      return;
-    }
-    if (dir < 0 && activeStep === 0) {
-      releaseTour(-1, true);
-      return;
-    }
-    setStep(activeStep + dir, true);
+  function scrollTopForStep(i) {
+    return tour.offsetTop + tourSpan() * ((i + 0.5) / 4);
+  }
+
+  function syncScrollToStep(i) {
+    if (!tourPinned()) return;
+    const y = scrollTopForStep(i);
+    if (Math.abs(scrollY - y) < 3) return;
+    scrollSyncing = true;
+    const html = document.documentElement;
+    const prev = html.style.scrollBehavior;
+    html.style.scrollBehavior = "auto";
+    scrollTo(0, y);
+    html.style.scrollBehavior = prev;
+    sy = y;
+    requestAnimationFrame(() => { scrollSyncing = false; });
+  }
+
+  function syncStepFromScroll() {
+    if (!tour || scrollSyncing || !tourPinned()) return;
+    const s = stepFromScroll();
+    if (s === tourScrollStep) return;
+    tourScrollStep = s;
+    setStep(s, true);
   }
 
   function setProgress(p) {
@@ -192,7 +190,7 @@
     clearTimeout(paintStep.outTimer);
     paintStep.outTimer = setTimeout(() => {
       steps.forEach((s) => { if (!s.classList.contains("on")) s.classList.remove("out"); });
-    }, 480);
+    }, 920);
     callouts.forEach((c) => c.classList.toggle("on", +c.dataset.for === next));
     if (tourGiant) {
       tourGiant.textContent = tourNames[next];
@@ -205,13 +203,32 @@
     positionCallouts();
   }
 
+  function showScreen(next) {
+    const incoming = tourImgs[next];
+    const reveal = () => {
+      if (activeStep !== next) return;
+      tourImgs.forEach((im, k) => {
+        im.classList.toggle("prev", k === screenStep && k !== next);
+        im.classList.toggle("on", k === next);
+      });
+      screenStep = next;
+      clearTimeout(showScreen.timer);
+      showScreen.timer = setTimeout(() => {
+        tourImgs.forEach((im) => im.classList.remove("prev"));
+      }, 1200);
+    };
+    if (incoming.complete && incoming.naturalWidth) reveal();
+    else incoming.decode().then(reveal).catch(reveal);
+  }
+
   function setStep(i, fromUser) {
     const next = ((i % 4) + 4) % 4;
     const changed = next !== activeStep;
     if (!changed && !stepSwap) return;
     const outgoing = activeStep;
     activeStep = next;
-    tourImgs.forEach((im, k) => im.classList.toggle("on", k === next));
+    tourScrollStep = next;
+    showScreen(next);
     dots.forEach((d, k) => {
       d.classList.toggle("on", k === next);
       d.setAttribute("aria-selected", k === next ? "true" : "false");
@@ -234,7 +251,7 @@
     stepSwap = setTimeout(() => {
       stepSwap = 0;
       paintStep(next);
-    }, 120);
+    }, 420);
   }
 
   function restartAutoplay() {
@@ -260,71 +277,18 @@
   }
 
   function go(delta, fromUser) {
-    setStep(activeStep + delta, fromUser);
+    const next = clamp(activeStep + delta, 0, 3);
+    setStep(next, fromUser);
+    syncScrollToStep(next);
   }
 
-  dots.forEach((d) => d.addEventListener("click", () => setStep(+d.dataset.go, true)));
+  dots.forEach((d) => d.addEventListener("click", () => {
+    const i = +d.dataset.go;
+    setStep(i, true);
+    syncScrollToStep(i);
+  }));
 
-  addEventListener("wheel", (e) => {
-    if (nav.classList.contains("open")) return;
-    syncTourHold();
-    if (!tourHeld) return;
-    const now = performance.now();
-    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
-    if (now - wheelAt > 140) wheelAcc = 0;
-    wheelAt = now;
-    wheelAcc += dy;
-    const firm = Math.abs(dy) > 160 || Math.abs(wheelAcc) > 240;
-    if (firm) {
-      releaseTour(dy > 0 ? 1 : -1, false);
-      return;
-    }
-    e.preventDefault();
-    if (Math.abs(wheelAcc) < 36) return;
-    const dir = wheelAcc > 0 ? 1 : -1;
-    wheelAcc = 0;
-    nudgeTour(dir);
-  }, { passive: false });
-
-  addEventListener("touchstart", (e) => {
-    if (!e.touches[0]) return;
-    syncTourHold();
-    touchX = e.touches[0].clientX;
-    touchY = e.touches[0].clientY;
-    touchT = performance.now();
-    touchFirm = false;
-    touchAxis = "";
-    touchBlocked = false;
-  }, { passive: true });
-
-  addEventListener("touchmove", (e) => {
-    if (nav.classList.contains("open")) return;
-    if (!tourHeld || !e.touches[0] || touchFirm) return;
-    const x = e.touches[0].clientX, y = e.touches[0].clientY;
-    const dx = x - touchX, dy = y - touchY;
-    if (!touchAxis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
-      touchAxis = Math.abs(dx) > Math.abs(dy) * 1.05 ? "x" : "y";
-    }
-    if (touchAxis !== "y") return;
-    const dt = Math.max(16, performance.now() - touchT);
-    const speed = Math.abs(dy) / dt;
-    if (speed > 0.85 || Math.abs(dy) > 150) {
-      touchFirm = true;
-      releaseTour(dy < 0 ? 1 : -1, touchBlocked);
-      return;
-    }
-    e.preventDefault();
-    touchBlocked = true;
-  }, { passive: false });
-
-  addEventListener("touchend", (e) => {
-    if (!tourHeld || touchFirm || touchAxis !== "y") return;
-    const t = e.changedTouches[0];
-    if (!t) return;
-    const dy = t.clientY - touchY;
-    if (Math.abs(dy) < 28) return;
-    nudgeTour(dy < 0 ? 1 : -1);
-  }, { passive: true });
+  addEventListener("scroll", () => { syncStepFromScroll(); }, { passive: true });
 
   let swipeX = 0, swipeY = 0, swiping = false;
   if (tourStage) {
@@ -356,10 +320,18 @@
 
   addEventListener("keydown", (e) => {
     if (!tourOn) return;
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); go(1, true); }
-    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(-1, true); }
-    if (e.key === "PageDown" || e.key === " ") { e.preventDefault(); releaseTour(1, true); }
-    if (e.key === "PageUp") { e.preventDefault(); releaseTour(-1, true); }
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const next = Math.min(3, activeStep + 1);
+      setStep(next, true);
+      syncScrollToStep(next);
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = Math.max(0, activeStep - 1);
+      setStep(next, true);
+      syncScrollToStep(next);
+    }
   });
 
   const calloutPos = [
@@ -404,7 +376,7 @@
     const mobile = vw <= 860;
 
     updateChrome();
-    syncTourHold();
+    syncStepFromScroll();
 
     if (heroOn && heroPhone) {
       const hp = clamp(smoothY / vh, 0, 1.2);
@@ -431,7 +403,7 @@
     if (tourPhone && tourPhoneInner) {
       const p = poses[activeStep];
       const tilt = mobile ? 0.55 : 1;
-      const k = reduce ? 1 : 1 - Math.pow(1 - 0.045, dt);
+      const k = reduce ? 1 : 1 - Math.pow(1 - 0.026, dt);
       poseNow.rx = lerp(poseNow.rx, p.rx * tilt, k);
       poseNow.ry = lerp(poseNow.ry, p.ry * tilt, k);
       poseNow.rz = lerp(poseNow.rz, p.rz * tilt, k);
@@ -451,7 +423,13 @@
     if (autoplayOn) {
       const p = clamp((now - autoplayStart) / AUTOPLAY_MS, 0, 1);
       setProgress(p);
-      if (p >= 1) setStep(activeStep + 1, false);
+      if (p >= 1 && activeStep < 3) {
+        setStep(activeStep + 1, false);
+        syncScrollToStep(activeStep);
+      } else if (p >= 1) {
+        autoplayOn = false;
+        setProgress(1);
+      }
     }
 
     if (finaleOn) {
@@ -500,7 +478,9 @@
 
   if (heroPhone) heroPhone.firstElementChild.style.transformStyle = "preserve-3d";
   if (tourPhone) {
+    tourImgs.forEach((img) => { if (img.decode) img.decode().catch(() => {}); });
     paintStep(0);
+    showScreen(0);
     positionCallouts();
   }
   addEventListener("resize", () => {
