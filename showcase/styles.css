@@ -306,7 +306,7 @@ footer a:hover{color:var(--cream)}
 .footer-links{display:flex;flex-wrap:wrap;gap:10px}
 .footer-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(239,231,216,.28);background:rgba(239,231,216,.05);color:var(--cream);font-size:13px;letter-spacing:.02em;transition:background .3s,border-color .3s,color .3s,transform .3s var(--ease)}
 .footer-btn:hover{background:rgba(239,231,216,.12);border-color:rgba(239,231,216,.55);color:var(--cream);transform:translateY(-1px)}
-.footer-code{margin:0;color:var(--cream);font-family:var(--disp);font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+.footer-code{margin:0;color:var(--cream);font-family:var(--disp);font-size:15px;letter-spacing:.04em}
 
 .legal-page{min-height:100svh}
 .legal-main{position:relative;z-index:2;padding:110px 0 48px}
