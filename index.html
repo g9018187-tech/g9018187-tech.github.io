@@ -22,11 +22,35 @@
       var api = new URLSearchParams(location.search).get("api");
       if (api) {
         try {
-          var link = document.createElement("link");
-          link.rel = "preconnect";
-          link.href = new URL(api, location.href).origin;
-          link.crossOrigin = "anonymous";
-          document.head.appendChild(link);
+          var parsed = new URL(api, location.href);
+          var host = parsed.hostname.toLowerCase();
+          var allowedHost =
+            host === "localhost" ||
+            host === "127.0.0.1" ||
+            host.endsWith(".trycloudflare.com") ||
+            host.endsWith(".free.pinggy.net") ||
+            host.endsWith(".pinggy-free.link") ||
+            host.endsWith(".pinggy.link");
+          var localHost = host === "localhost" || host === "127.0.0.1";
+          var allowedScheme = localHost
+            ? parsed.protocol === "http:" || parsed.protocol === "https:"
+            : parsed.protocol === "https:";
+          if (
+            allowedHost &&
+            allowedScheme &&
+            !parsed.username &&
+            !parsed.password &&
+            host &&
+            host.indexOf("..") === -1 &&
+            host.charAt(0) !== "." &&
+            host.charAt(host.length - 1) !== "."
+          ) {
+            var link = document.createElement("link");
+            link.rel = "preconnect";
+            link.href = parsed.origin;
+            link.crossOrigin = "anonymous";
+            document.head.appendChild(link);
+          }
         } catch (e) {}
       }
     </script>
