@@ -281,6 +281,45 @@ h2 em{font-style:normal;color:transparent;-webkit-text-stroke:1px rgba(239,231,2
 .plan .badge{position:absolute;top:22px;right:22px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;padding:6px 10px;border-radius:999px;border:1px solid rgba(216,179,106,.5);color:var(--gold)}
 .plan .soon{font-size:12px;color:var(--gold);letter-spacing:.04em}
 .plan .stars{font-size:13px;color:var(--muted)}
+.plan .plan-pay{width:100%;justify-content:center}
+.plan-bot{align-self:center;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.plan-bot:hover{color:var(--cream)}
+.period-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.period-picks button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--cream2);text-align:left;transition:border-color .3s,background .3s,color .3s,transform .3s var(--ease)}
+.period-picks button span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.period-picks button b{font-family:var(--disp);font-weight:400;font-size:15px;color:var(--cream)}
+.period-picks button:hover{border-color:rgba(239,231,216,.35);transform:translateY(-1px)}
+.period-picks button.on,.period-picks button[aria-checked="true"]{border-color:rgba(47,179,166,.7);background:rgba(47,179,166,.12);color:var(--cream)}
+.period-picks button.on span,.period-picks button[aria-checked="true"] span{color:var(--teal2)}
+.btn.sbp{background:linear-gradient(135deg,#1f8f84,#2fb3a6 55%,#1d7f76);color:#f4fffd;border:0;box-shadow:0 12px 36px -14px rgba(47,179,166,.7);letter-spacing:.04em;text-transform:none}
+.btn.sbp:hover{transform:translateY(-2px);box-shadow:0 18px 44px -14px rgba(47,179,166,.85)}
+body.checkout-open{overflow:hidden}
+.checkout{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px}
+.checkout[hidden]{display:none}
+.checkout-backdrop{position:absolute;inset:0;background:rgba(5,5,6,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transition:opacity .25s var(--ease)}
+.checkout.open .checkout-backdrop{opacity:1}
+.checkout-dialog{position:relative;z-index:1;width:min(520px,100%);max-height:min(92svh,760px);overflow:auto;padding:28px 24px 24px;border-radius:28px;border:1px solid var(--line);background:linear-gradient(180deg,#16161a,#0d0d10);box-shadow:0 40px 90px -30px rgba(0,0,0,.85);transform:translateY(16px) scale(.98);opacity:0;transition:transform .28s var(--ease),opacity .28s var(--ease)}
+.checkout.open .checkout-dialog{transform:none;opacity:1}
+.checkout-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--cream)}
+.checkout-close svg{width:16px;height:16px}
+.checkout-close:hover{background:rgba(239,231,216,.08)}
+.checkout-kicker{margin:0 0 8px;font-family:var(--disp);font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--teal2)}
+.checkout-dialog h2{font-size:clamp(26px,4vw,34px);margin:0 36px 18px 0}
+.checkout-summary{margin:0 0 16px;display:grid;gap:10px}
+.checkout-summary div{display:grid;grid-template-columns:140px 1fr;gap:10px;padding-top:10px;border-top:1px solid var(--line);font-size:15px}
+.checkout-summary dt{color:var(--muted)}
+.checkout-summary dd{margin:0;color:var(--cream);font-weight:600}
+.checkout-periods{margin:0 0 16px}
+.checkout-email{display:grid;gap:8px;margin:0 0 14px}
+.checkout-email span{font-size:13px;color:var(--cream2)}
+.checkout-email input{width:100%;min-height:48px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--cream);font:inherit}
+.checkout-email input::placeholder{color:var(--muted2)}
+.checkout-email input:focus{outline:2px solid var(--teal);outline-offset:2px}
+.checkout-legal{margin:0 0 16px;font-size:13px;line-height:1.55;color:var(--muted)}
+.checkout-legal a{color:var(--teal2);text-decoration:underline;text-underline-offset:3px}
+.checkout-legal a:hover{color:var(--cream)}
+.checkout-pay{width:100%;justify-content:center}
+.checkout-stub{margin:14px 0 0;padding:14px 16px;border-radius:16px;border:1px solid rgba(216,179,106,.4);background:rgba(216,179,106,.1);color:var(--cream);font-size:14px;line-height:1.55}
 .trial{position:relative;z-index:2;margin-top:22px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;padding:22px 28px;border-radius:22px;border:1px dashed rgba(239,231,216,.22)}
 .trial b{font-family:var(--disp);font-weight:300;font-size:20px}
 .trial span{color:var(--muted);font-size:14px}
@@ -379,6 +418,9 @@ footer a:hover{color:var(--cream)}
   .anat h3{font-size:21px}
   .anat dl div{grid-template-columns:1fr;gap:2px}
   .btn{padding:14px 22px;font-size:12px}
+  .checkout{padding:12px;align-items:end}
+  .checkout-dialog{width:100%;max-height:min(94svh,820px);border-radius:24px 24px 18px 18px;padding:24px 18px 18px}
+  .checkout-summary div{grid-template-columns:1fr;gap:2px}
 }
 @media (max-width:420px){
   .anat,.anat.full{grid-template-columns:1fr}
@@ -503,7 +545,10 @@ html.theme-anim .theme-toggle,
 html.theme-anim .cta-mini,
 html.theme-anim .footer-btn,
 html.theme-anim .legal-doc,
-html.theme-anim .site-footer{
+html.theme-anim .site-footer,
+html.theme-anim .checkout-dialog,
+html.theme-anim .period-picks button,
+html.theme-anim .checkout-email input{
   transition:background-color .45s var(--ease),color .45s var(--ease),border-color .45s var(--ease),box-shadow .45s var(--ease);
 }
 html[data-theme="light"]{
@@ -562,6 +607,17 @@ html[data-theme="light"] .steps3 div{background:rgba(255,252,247,.9)}
 html[data-theme="light"] .steps3 b{border-color:rgba(27,24,20,.24)}
 html[data-theme="light"] .bonus{color:rgba(27,24,20,.05)}
 html[data-theme="light"] .plan.hot{background:radial-gradient(120% 90% at 50% 0%,rgba(138,91,18,.12),transparent 60%),linear-gradient(180deg,#fffdf9,#f8f1e4);border-color:rgba(138,91,18,.35)}
+html[data-theme="light"] .period-picks button{background:rgba(255,252,247,.9);border-color:rgba(27,24,20,.12);color:var(--cream2)}
+html[data-theme="light"] .period-picks button:hover{border-color:rgba(27,24,20,.28)}
+html[data-theme="light"] .period-picks button.on,
+html[data-theme="light"] .period-picks button[aria-checked="true"]{border-color:rgba(15,122,112,.55);background:rgba(15,122,112,.1)}
+html[data-theme="light"] .btn.sbp{background:linear-gradient(135deg,#0f7a70,#0c655d);color:#f7f3eb;box-shadow:0 12px 30px -16px rgba(15,122,112,.55)}
+html[data-theme="light"] .checkout-backdrop{background:rgba(62,48,28,.38)}
+html[data-theme="light"] .checkout-dialog{background:linear-gradient(180deg,#fffdf9,#f7f1e6);border-color:rgba(27,24,20,.12);box-shadow:0 30px 70px -28px rgba(62,48,28,.4)}
+html[data-theme="light"] .checkout-close:hover{background:rgba(27,24,20,.05)}
+html[data-theme="light"] .checkout-email input{background:#fffdf9;border-color:rgba(27,24,20,.16);color:var(--cream)}
+html[data-theme="light"] .checkout-stub{border-color:rgba(138,91,18,.35);background:rgba(138,91,18,.08)}
+html[data-theme="light"] .plan-bot:hover{color:var(--cream)}
 html[data-theme="light"] .trial{border-color:rgba(27,24,20,.2);background:rgba(255,252,247,.6)}
 html[data-theme="light"] .footer-btn{border-color:rgba(27,24,20,.22);background:rgba(255,252,247,.86);color:var(--cream)}
 html[data-theme="light"] .footer-btn:hover{background:#fffdf9;border-color:rgba(27,24,20,.42)}
