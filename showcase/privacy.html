@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#070708" id="themeColor" />
+<script>
+(function () {
+  var theme = "dark";
+  try {
+    var saved = localStorage.getItem("xvigay-theme");
+    if (saved === "light" || saved === "dark") theme = saved;
+  } catch (e) {}
+  document.documentElement.setAttribute("data-theme", theme);
+  var meta = document.getElementById("themeColor");
+  if (meta) meta.setAttribute("content", theme === "light" ? "#f4efe6" : "#070708");
+})();
+</script>
+<meta name="description" content="Политика конфиденциальности сервиса Xvigay." />
+<title>Политика конфиденциальности — Xvigay</title>
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+<link rel="preload" href="./assets/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="./assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="legal-page">
+<div class="bg" aria-hidden="true"><div class="spot a"></div><div class="spot b"></div><div class="spot c"></div><div class="grain"></div><div class="vig"></div></div>
+
+<header class="nav scrolled" id="nav">
+  <a class="logo" href="./"><i></i>Xvigay</a>
+  <div class="nav-end">
+    <a class="cta-mini" href="./">На витрину</a>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Включить светлую тему" aria-pressed="false">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.6M12 19.4V21M4.9 4.9l1.1 1.1M18 18l1.1 1.1M3 12h1.6M19.4 12H21M4.9 19.1 6 18M18 6l1.1-1.1"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 13.2A6.4 6.4 0 0 1 10.8 4.8 6.6 6.6 0 1 0 19.2 14a6.3 6.3 0 0 1-2.7-.8Z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="legal-main">
+  <article class="legal-doc wrap">
+    <p class="legal-back"><a href="./">← Назад на витрину</a></p>
+    <h1>Политика конфиденциальности</h1>
+    <p class="legal-date">26 декабря 2026 г.</p>
+    <p>Политика конфиденциальности регулирует сбор, использование и защиту информации пользователей сервиса. Собираются идентификаторы аккаунта, техническая информация и история взаимодействий. Данные используются для обеспечения работы сервиса, связи с пользователем и анализа. Передача информации третьим лицам возможна только в законодательно установленных случаях или с согласия пользователя. Хранение данных осуществляется в течение необходимого срока, их защита — в разумных пределах. Пользователь самостоятельно несёт ответственность за риски, связанные с передачей данных. Администрация вправе вносить изменения в Политику без уведомления — согласие считается принятым при дальнейшем использовании сервиса.</p>
+
+    <h2>1. Общие положения</h2>
+    <p>1.1. Настоящая Политика конфиденциальности (далее — «Политика») регулирует порядок обработки и защиты информации, которую Пользователь передаёт при использовании сервиса Xvigay (<a href="https://g9018187-tech.github.io/showcase/">https://g9018187-tech.github.io/showcase/</a> и Telegram-бот Xvigay) (далее — «Сервис»).</p>
+    <p>1.2. Используя Сервис, Пользователь подтверждает своё согласие с условиями Политики. Если Пользователь не согласен с условиями — он обязан прекратить использование Сервиса.</p>
+
+    <h2>2. Сбор информации</h2>
+    <p>2.1. Сервис может собирать следующие типы данных:<br />- идентификаторы аккаунта (логин, ID, никнейм и т.п.);<br />- техническую информацию (IP-адрес, данные о браузере, устройстве и операционной системе);<br />- историю взаимодействий с Сервисом.</p>
+    <p>2.2. Сервис не требует от Пользователя предоставления паспортных данных, документов, фотографий или другой личной информации, кроме минимально необходимой для работы.</p>
+
+    <h2>3. Использование информации</h2>
+    <p>3.1. Сервис может использовать полученную информацию исключительно для:<br />- обеспечения работы функционала;<br />- связи с Пользователем (в том числе для уведомлений и поддержки);<br />- анализа и улучшения работы Сервиса.</p>
+
+    <h2>4. Передача информации третьим лицам</h2>
+    <p>4.1. Администрация не передаёт полученные данные третьим лицам, за исключением случаев:<br />- если это требуется по закону;<br />- если это необходимо для исполнения обязательств перед Пользователем (например, при работе с платёжными системами);<br />- если Пользователь сам дал на это согласие.</p>
+
+    <h2>5. Хранение и защита данных</h2>
+    <p>5.1. Данные хранятся в течение срока, необходимого для достижения целей обработки.</p>
+    <p>5.2. Администрация принимает разумные меры для защиты данных, но не гарантирует абсолютную безопасность информации при передаче через интернет.</p>
+
+    <h2>6. Отказ от ответственности</h2>
+    <p>6.1. Пользователь понимает и соглашается, что передача информации через интернет всегда сопряжена с рисками.</p>
+    <p>6.2. Администрация не несёт ответственности за утрату, кражу или раскрытие данных, если это произошло по вине третьих лиц или самого Пользователя.</p>
+
+    <h2>7. Изменения в Политике</h2>
+    <p>7.1. Администрация вправе изменять условия Политики без предварительного уведомления.</p>
+    <p>7.2. Продолжение использования Сервиса после внесения изменений означает согласие Пользователя с новой редакцией Политики.</p>
+
+    <p class="legal-contact">Контакт поддержки: <a href="https://t.me/likvaerss" target="_blank" rel="noopener">@likvaerss</a> (<a href="https://t.me/likvaerss" target="_blank" rel="noopener">https://t.me/likvaerss</a>)</p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-brand">
+    <span>© 2026 Xvigay — Помощник в МЭШ</span>
+    <span class="footer-tariffs">Тарифы: Лайт — 199 ₽/мес · Про — 299 ₽/мес · Премиум — 349 ₽/мес</span>
+  </div>
+  <nav class="footer-links" aria-label="Документы и поддержка">
+    <a class="footer-btn" href="./privacy.html">Политика конфиденциальности</a>
+    <a class="footer-btn" href="./terms.html">Пользовательское соглашение</a>
+    <a class="footer-btn" href="https://t.me/likvaerss" target="_blank" rel="noopener">Поддержка: @likvaerss</a>
+  </nav>
+  <p class="footer-code">Код проверки: mekbuda</p>
+</footer>
+
+<script src="./legal.js" defer></script>
+</body>
+</html>
