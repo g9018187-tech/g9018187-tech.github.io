@@ -86,6 +86,9 @@ var e = {
       "job.q": `Задание {n}`,
       "job.qRunning": `В процессе…`,
       "job.qQueued": `В очереди`,
+      "job.questions": `Задания ▾`,
+      "job.questionsOpen": `Задания ▴`,
+      "job.current": `Сейчас`,
       "job.notFound": `Данные этого решения не найдены — нажми «Попробовать снова»`,
       "job.min": `{n} мин`,
       "job.sec": `{n} сек`,
@@ -277,6 +280,9 @@ var e = {
       "job.q": `Task {n}`,
       "job.qRunning": `In progress…`,
       "job.qQueued": `Queued`,
+      "job.questions": `Questions ▾`,
+      "job.questionsOpen": `Questions ▴`,
+      "job.current": `Now`,
       "job.notFound": `This solution data was not found — tap “Try again”`,
       "job.min": `{n}m`,
       "job.sec": `{n}s`,
@@ -2254,22 +2260,33 @@ function cdzJobBadge(e) {
   if (e?.status === `queued`) return i(`job.queued`);
   return i(`job.running`);
 }
+function cdzJobCurrentIndex(e) {
+  let t = cdzJobQuestions(e),
+    n = t.findIndex((e) => String(e?.status || ``) === `running`);
+  if (n >= 0) return n;
+  if (e?.status === `running` || e?.status === `queued`)
+    return t.findIndex((e) => String(e?.status || (e?.answer ? `done` : `queued`)) !== `done`);
+  return -1;
+}
 function cdzJobQHtml(e) {
   let t = cdzJobQuestions(e);
   if (!t.length) return ``;
+  let n = cdzJobCurrentIndex(e);
   return `<div class="cdz-job-qs">${t
     .map((e, t) => {
-      let n = e?.index ?? e?.n ?? e?.num ?? t + 1,
-        r = String(e?.status || (e?.answer ? `done` : `queued`)),
-        a = cdzPick(e, [`prompt`, `question`, `text`, `title`]),
-        o =
-          r === `done`
-            ? cdzPick(e, [`answer`, `chosen`, `selected`, `choice`, `response`])
-            : r === `running`
-              ? i(`job.qRunning`)
+      let r = e?.index ?? e?.n ?? e?.num ?? t + 1,
+        a = String(e?.status || (e?.answer ? `done` : `queued`)),
+        o = cdzPick(e, [`prompt`, `question`, `text`, `title`]),
+        s = cdzPick(e, [`answer`, `chosen`, `selected`, `choice`, `response`]),
+        c =
+          a === `done`
+            ? s
+            : a === `running`
+              ? s || i(`job.qRunning`)
               : i(`job.qQueued`),
-        s = r === `done` ? cdzPick(e, [`explanation`, `explain`, `comment`]) : ``;
-      return `<article class="cdz-q"><b>${G(xvT(`job.q`, { n }))}</b>${a ? `<p>${G(a)}</p>` : ``}${o ? `<p class="cdz-q-ans">${G(o)}</p>` : ``}${s ? `<p class="cdz-q-exp">${G(s)}</p>` : ``}</article>`;
+        l = a === `done` ? cdzPick(e, [`explanation`, `explain`, `comment`]) : ``,
+        u = t === n;
+      return `<article class="cdz-q ${u ? `is-current` : ``}" ${u ? `data-job-current` : ``}><b>${G(xvT(`job.q`, { n: r }))}${u ? ` · ${G(i(`job.current`))}` : ``}</b>${o ? `<p>${G(o)}</p>` : ``}${c ? `<p class="cdz-q-ans">${G(c)}</p>` : ``}${l ? `<p class="cdz-q-exp">${G(l)}</p>` : ``}</article>`;
     })
     .join(``)}</div>`;
 }
@@ -2281,13 +2298,14 @@ function cdzJobCard(e) {
     o = cdzJobsOpen === a,
     s = cdzFmtRemain(cdzJobRemainSec(e));
   return `<article class="cdz-job ${o ? `is-open` : ``}" data-job="${G(a)}">
-      <button type="button" class="cdz-job-main" data-job-toggle="${G(a)}">
+      <button type="button" class="cdz-job-main" data-job-toggle="${G(a)}" aria-expanded="${o ? `true` : `false`}">
         <div class="cdz-job-top"><b>${G(e.subject || ``)}</b><span class="cdz-job-badge is-${G(e.status || `running`)}">${G(cdzJobBadge(e))}</span></div>
         <p class="cdz-job-title">${G(e.title || ``)}</p>
         <div class="bar cdz-job-bar"><span style="width:${r}%"></span></div>
         <p class="cdz-job-meta">${G(xvT(`job.solved`, { x: n, y: t || n }))}</p>
         ${s ? `<p class="cdz-job-eta" data-job-eta="${G(a)}">${G(s)}</p>` : ``}
         <p class="cdz-job-acc">${G(cdzJobAccText(e))}</p>
+        <p class="cdz-job-hint">${G(i(o ? `job.questionsOpen` : `job.questions`))}</p>
       </button>
       ${o ? cdzJobQHtml(e) : ``}
     </article>`;
