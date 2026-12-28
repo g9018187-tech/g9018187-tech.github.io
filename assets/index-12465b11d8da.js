@@ -1888,6 +1888,12 @@ var j = `cdz`,
   cdzJobsPoll = 0,
   cdzJobsTick = 0,
   cdzJobsFetchedAt = 0,
+  cdzJobsSig = ``,
+  xvTouching = !1,
+  xvScrollUntil = 0,
+  xvIdleQ = [],
+  xvIdleTimer = 0,
+  xvJobsDirty = !1,
   P = ae(),
   F = { text: ``, files: [], blobs: [] },
   Mn = null,
@@ -2339,6 +2345,164 @@ function cdzSyncJobPoll() {
       });
     }, 1e3);
 }
+
+function xvScrollBusy() {
+  return xvTouching || Date.now() < xvScrollUntil;
+}
+function xvMarkScroll() {
+  xvScrollUntil = Date.now() + 220;
+}
+function xvArmIdle() {
+  window.clearTimeout(xvIdleTimer),
+    (xvIdleTimer = window.setTimeout(() => {
+      if (xvScrollBusy()) {
+        xvArmIdle();
+        return;
+      }
+      let e = xvIdleQ;
+      (xvIdleQ = []), e.forEach((e) => e());
+      xvJobsDirty && ((xvJobsDirty = !1), cdzRefreshJobsUi(!0));
+    }, 80));
+}
+function xvWhenIdle(e) {
+  if (!xvScrollBusy()) {
+    e();
+    return;
+  }
+  xvIdleQ.push(e), xvArmIdle();
+}
+function xvBindScrollGuard() {
+  if (window.__xvScrollGuard) return;
+  window.__xvScrollGuard = 1;
+  let e = () => {
+      xvTouching = !0;
+    },
+    t = () => {
+      (xvTouching = !1), xvMarkScroll(), xvArmIdle();
+    };
+  document.addEventListener(`touchstart`, e, { capture: !0, passive: !0 }),
+    document.addEventListener(`touchend`, t, { capture: !0, passive: !0 }),
+    document.addEventListener(`touchcancel`, t, { capture: !0, passive: !0 }),
+    document.addEventListener(`pointerdown`, e, { capture: !0, passive: !0 }),
+    document.addEventListener(`pointerup`, t, { capture: !0, passive: !0 }),
+    document.addEventListener(`pointercancel`, t, { capture: !0, passive: !0 }),
+    document.addEventListener(
+      `scroll`,
+      () => {
+        xvMarkScroll(), xvArmIdle();
+      },
+      { capture: !0, passive: !0 },
+    );
+}
+function cdzJobsSigOf(e) {
+  return JSON.stringify(
+    (e || []).map((e) => ({
+      id: e.job_id,
+      status: e.status,
+      subject: e.subject,
+      title: e.title,
+      progress: e.progress,
+      questions: e.questions,
+      eta: e.eta_seconds,
+      finish: e.estimated_finish_at,
+      accuracy: e.accuracy,
+      accuracy_result: e.accuracy_result,
+      result: e.result,
+    })),
+  );
+}
+function cdzPatchFilterBadge() {
+  let e = W()?.querySelector(`.cdz-filters [data-filter="progress"]`);
+  if (!e) return;
+  let t = cdzActiveJobs(),
+    n = i(`filter.progress`) + (t ? ` (${t})` : ``);
+  e.textContent !== n && (e.textContent = n);
+}
+function cdzBindJobToggles(e) {
+  (e || W())
+    ?.querySelectorAll(`[data-job-toggle]`)
+    .forEach((e) => {
+      e.dataset.jobBound === `1` ||
+        ((e.dataset.jobBound = `1`),
+        e.addEventListener(`click`, () => {
+          let t = e.dataset.jobToggle || ``;
+          (cdzJobsOpen = cdzJobsOpen === t ? `` : t), q();
+        }));
+    });
+}
+function cdzSetText(e, t) {
+  e && e.textContent !== t && (e.textContent = t);
+}
+function cdzPatchJobCard(e, t) {
+  let n = cdzJobTotal(t),
+    r = cdzJobSolved(t),
+    a = n ? Math.max(0, Math.min(100, Math.round((r / n) * 100))) : 0,
+    o = cdzJobsOpen === String(t.job_id || ``),
+    s = cdzFmtRemain(cdzJobRemainSec(t)),
+    c = e.querySelector(`.cdz-job-badge`);
+  c &&
+    ((c.className = `cdz-job-badge is-${t.status || `running`}`), cdzSetText(c, cdzJobBadge(t))),
+    cdzSetText(e.querySelector(`.cdz-job-top b`), t.subject || ``),
+    cdzSetText(e.querySelector(`.cdz-job-title`), t.title || ``);
+  let l = e.querySelector(`.cdz-job-bar span`);
+  l && l.style.width !== `${a}%` && (l.style.width = `${a}%`),
+    cdzSetText(e.querySelector(`.cdz-job-meta`), xvT(`job.solved`, { x: r, y: n || r })),
+    cdzSetText(e.querySelector(`.cdz-job-acc`), cdzJobAccText(t)),
+    cdzSetText(e.querySelector(`.cdz-job-hint`), i(o ? `job.questionsOpen` : `job.questions`));
+  let u = e.querySelector(`[data-job-eta]`);
+  if (s) {
+    if (u) cdzSetText(u, s), (u.dataset.jobEta = String(t.job_id || ``));
+    else {
+      let n = e.querySelector(`.cdz-job-meta`);
+      n && n.insertAdjacentHTML(`afterend`, `<p class="cdz-job-eta" data-job-eta="${G(String(t.job_id || ``))}">${G(s)}</p>`);
+    }
+  } else u && u.remove();
+  e.classList.toggle(`is-open`, o);
+  let d = e.querySelector(`.cdz-job-main`);
+  d && d.setAttribute(`aria-expanded`, o ? `true` : `false`);
+  let f = e.querySelector(`.cdz-job-qs`);
+  if (o) {
+    let n = cdzJobQHtml(t);
+    if (!n) f && f.remove();
+    else if (!f) e.insertAdjacentHTML(`beforeend`, n);
+    else if (f.outerHTML !== n) {
+      let r = f.scrollTop,
+        a = e.dataset.job || ``;
+      f.outerHTML = n;
+      let s = e.querySelector(`.cdz-job-qs`) || W()?.querySelector(`.cdz-job[data-job="${a}"] .cdz-job-qs`);
+      s && (s.scrollTop = r);
+    }
+  } else f && f.remove();
+}
+function cdzReplaceJobsBlock() {
+  let e = W()?.querySelector(`.page[data-page="cdz"]`);
+  if (!e || kn !== `progress`) return;
+  let t = e.scrollTop,
+    n = e.querySelector(`.cdz-jobs, .cdz-job-empty`),
+    r = document.createElement(`div`);
+  r.innerHTML = cdzJobsHtml();
+  let i = r.firstElementChild;
+  n && i ? n.replaceWith(i) : i && e.appendChild(i), cdzBindJobToggles(e), (e.scrollTop = t);
+}
+function cdzPatchJobCards() {
+  let e = W()?.querySelector(`.page[data-page="cdz"]`);
+  if (!e || kn !== `progress`) return;
+  let t = [...e.querySelectorAll(`.cdz-job`)],
+    n = cdzJobs.map((e) => String(e.job_id || ``));
+  if (!cdzJobs.length || t.length !== n.length || t.some((e, t) => e.dataset.job !== n[t])) {
+    cdzReplaceJobsBlock();
+    return;
+  }
+  cdzJobs.forEach((e, n) => cdzPatchJobCard(t[n], e));
+}
+function cdzRefreshJobsUi(e = !1) {
+  if ((cdzPatchFilterBadge(), j !== `cdz` || kn !== `progress`)) return;
+  if (!e && xvScrollBusy()) {
+    (xvJobsDirty = !0), xvArmIdle();
+    return;
+  }
+  (xvJobsDirty = !1), cdzPatchJobCards();
+}
 async function cdzLoadJobs(e = !1) {
   try {
     let t = await cdzApi(`/api/cdz/jobs`, null, 8e3),
@@ -2350,7 +2514,11 @@ async function cdzLoadJobs(e = !1) {
   } catch {
     e || (cdzJobsSt = cdzJobs.length ? `ready` : `offline`);
   }
-  cdzSyncJobPoll(), j === `cdz` && q();
+  let xvSig = cdzJobsSigOf(cdzJobs),
+    xvChanged = xvSig !== cdzJobsSig;
+  (cdzJobsSig = xvSig), cdzSyncJobPoll();
+  if (j !== `cdz`) return;
+  xvChanged || !e ? cdzRefreshJobsUi() : cdzPatchFilterBadge();
 }
 function nr() {
   let e = `<header class="app-head"><h2>${i(`tab.cdz`)}</h2>${jn ? `<span class="demo-pill">${i(`demo`)}</span>` : ``}</header>
@@ -2829,7 +2997,7 @@ function cdzPollJob(e, t, n) {
           return;
         }
         (K = { ...K, progress: i.progress || K.progress || xvMsg(`solve.loading`) }),
-          q(),
+          xvWhenIdle(q),
           cdzPollJob(e, t, n);
       } catch {
         if (n !== cdzSolveGen || !K || String(K.id) !== String(t)) return;
@@ -2985,7 +3153,8 @@ function xr() {
       e.addEventListener(`click`, () => {
         let t = e.dataset.filter;
         (kn = [`all`, `today`, `important`, `progress`, `past`, `auto`].includes(t) ? t : `all`),
-          kn === `auto` ? cdzLoadAuto() : kn === `progress` ? cdzLoadJobs() : q();
+          q(),
+          kn === `auto` ? cdzLoadAuto() : kn === `progress` && cdzLoadJobs();
       });
     }),
     W()
@@ -3166,14 +3335,7 @@ function xr() {
           (P = { ...P, lang: t }), xvSaveLang(t), wr();
         });
       }),
-    W()
-      ?.querySelectorAll(`[data-job-toggle]`)
-      .forEach((e) => {
-        e.addEventListener(`click`, () => {
-          let t = e.dataset.jobToggle || ``;
-          (cdzJobsOpen = cdzJobsOpen === t ? `` : t), q();
-        });
-      }),
+    cdzBindJobToggles(),
     W()
       ?.querySelector(`[data-admin-users]`)
       ?.addEventListener(`click`, () => {
@@ -3518,7 +3680,7 @@ function Dr() {
   e.addEventListener(
     `pointerdown`,
     (e) => {
-      e.target.closest(`input, textarea, button, a, .composer, .topic-layer, .set-row, .swatches, .color-palette`) ||
+      e.target.closest(`input, textarea, button, a, .composer, .topic-layer, .set-row, .swatches, .color-palette, .cdz-filters, .cdz-job-qs`) ||
         ((t = e.clientX), (n = e.clientY), (r = ``), (i = !0));
     },
     { passive: !0 },
@@ -3530,11 +3692,15 @@ function Dr() {
         let a = e.clientX - t,
           o = e.clientY - n;
         if (!r) {
-          if (Math.abs(a) < 10 && Math.abs(o) < 10) return;
-          r = Math.abs(a) > Math.abs(o) * 1.2 ? `x` : `y`;
+          if (Math.abs(a) < 12 && Math.abs(o) < 12) return;
+          r = Math.abs(a) > Math.abs(o) * 1.35 ? `x` : `y`;
         }
         if (r !== `x`) return;
-        e.preventDefault();
+        if (Math.abs(o) > Math.abs(a)) {
+          r = `y`;
+          return;
+        }
+        e.cancelable && e.preventDefault();
         let s = document.querySelector(`#pages`),
           c = U.indexOf(j);
         s && (s.classList.add(`is-drag`), (s.style.transform = `translate3d(calc(${-c * Jn()}% + ${a}px), 0, 0)`));
@@ -3637,9 +3803,9 @@ function Ar(e) {
       xvBusy = !1;
       if (e !== a) return;
       t?.user_id > 0 ? ((I = xvBoost(t)), dr(), (xvTries = 0), xvSet(!1)) : ((xvTries += 1), xvSet(!0)),
-        Kn(),
-        Er(),
-        q();
+        xvWhenIdle(() => {
+          Kn(), Er(), q();
+        });
     },
     c = 0,
     l = () => {
@@ -3673,9 +3839,13 @@ function Ar(e) {
     q(),
     Dr(),
     kr(),
+    xvBindScrollGuard(),
     cdzLoadJobs(),
     Promise.all([wt(), Tt()]).then(([e, t]) => {
-      (e.demo && t.demo) || ((N = e.demo ? N : e.items), (M = t.demo ? M : t.items), (jn = !1), q());
+      (e.demo && t.demo) ||
+        xvWhenIdle(() => {
+          (N = e.demo ? N : e.items), (M = t.demo ? M : t.items), (jn = !1), q();
+        });
     });
 }
 function jr(e) {
