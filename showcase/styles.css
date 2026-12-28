@@ -267,7 +267,7 @@ h2 em{font-style:normal;color:transparent;-webkit-text-stroke:1px rgba(239,231,2
 
 /* ---------- pricing ---------- */
 .pricing{position:relative;padding:clamp(90px,14vh,170px) 0;overflow:hidden}
-.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;position:relative;z-index:2;perspective:1400px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,420px));justify-content:center;gap:18px;position:relative;z-index:2;perspective:1400px}
 .plan{position:relative;padding:34px 30px 32px;border-radius:28px;border:1px solid var(--line);background:linear-gradient(170deg,rgba(255,255,255,.05),rgba(255,255,255,.012));display:flex;flex-direction:column;gap:18px;transition:transform .7s var(--ease),border-color .5s,box-shadow .6s;overflow:hidden}
 .plan:hover{transform:translateY(-10px);border-color:rgba(239,231,216,.32);box-shadow:0 40px 90px -40px rgba(0,0,0,.9)}
 .plan.hot{background:radial-gradient(120% 90% at 50% 0%,rgba(216,179,106,.16),transparent 60%),linear-gradient(170deg,rgba(255,255,255,.06),rgba(255,255,255,.015));border-color:rgba(216,179,106,.35)}

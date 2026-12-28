@@ -115,7 +115,7 @@ var e = {
       "auto.loading": `Загрузка настроек…`,
       "auto.offline": `Сейчас нет связи с сервером. Настройки авторешения появятся, когда соединение восстановится.`,
       "auto.retry": `Повторить`,
-      "auto.locked": `Автоматическое решение ЦДЗ доступно в тарифах Про и Премиум.`,
+      "auto.locked": `Автоматическое решение ЦДЗ доступно в тарифе Про.`,
       "auto.locked.delay": `Задержка после появления задания`,
       "auto.locked.acc": `Процент правильности`,
       "auto.locked.time": `Время решения`,
@@ -152,7 +152,6 @@ var e = {
       "plan.trial": `Пробная`,
       "plan.lite": `Лайт`,
       "plan.pro": `Про`,
-      "plan.premium": `Премиум`,
       "acc.unnamed": `Без имени`,
 
       empty: `Пока пусто`,
@@ -188,10 +187,8 @@ var e = {
       "period.note.12": `год`,
       "tier.light": `Лайт`,
       "tier.pro": `Про`,
-      "tier.premium": `Премиум`,
       "feat.light": `Решение ЦДЗ|ДЗ на завтра|1 аккаунт МЭШ`,
-      "feat.pro": `Всё из Лайт|До 3 аккаунтов МЭШ с быстрым переключением|Автоматическое решение ЦДЗ — настройка задержки, % правильности и времени решения`,
-      "feat.premium": `Всё из Про|Нейронка — помощник по учёбе|Автоматическое решение ЦДЗ тоже входит`,
+      "feat.pro": `Всё из Лайт|До 3 аккаунтов МЭШ с быстрым переключением|Автоматическое решение ЦДЗ — настройка задержки, % правильности и времени решения|Нейронка — помощник по учёбе`,
       "set.section.sub": `Подписка`,
       "set.section.account": `Аккаунт`,
       "set.section.general": `Общее`,
@@ -309,7 +306,7 @@ var e = {
       "auto.loading": `Loading settings…`,
       "auto.offline": `No server connection right now. Auto-solve settings will appear when the connection is back.`,
       "auto.retry": `Retry`,
-      "auto.locked": `Automatic task solving is available on Pro and Premium.`,
+      "auto.locked": `Automatic task solving is available in Pro.`,
       "auto.locked.delay": `Delay after a task appears`,
       "auto.locked.acc": `Accuracy percent`,
       "auto.locked.time": `Solve time`,
@@ -346,7 +343,6 @@ var e = {
       "plan.trial": `Trial`,
       "plan.lite": `Lite`,
       "plan.pro": `Pro`,
-      "plan.premium": `Premium`,
       "acc.unnamed": `Unnamed`,
 
       empty: `Nothing here yet`,
@@ -382,10 +378,8 @@ var e = {
       "period.note.12": `year`,
       "tier.light": `Lite`,
       "tier.pro": `Pro`,
-      "tier.premium": `Premium`,
       "feat.light": `Solve digital homework|Tomorrow's homework|1 MESH account`,
-      "feat.pro": `Everything in Lite|Up to 3 MESH accounts with quick switching|Automatic digital homework solving — delay, accuracy %, and solve-time settings`,
-      "feat.premium": `Everything in Pro|Neuronka — a study helper|Automatic digital homework solving included`,
+      "feat.pro": `Everything in Lite|Up to 3 MESH accounts with quick switching|Automatic digital homework solving — delay, accuracy %, and solve-time settings|Neuronka — a study helper`,
       "set.section.sub": `Subscription`,
       "set.section.account": `Account`,
       "set.section.general": `General`,
@@ -617,7 +611,10 @@ function le() {
     let e = localStorage.getItem(l);
     if (!e) return null;
     let t = JSON.parse(e);
-    if (t && (t.kind === `plan` || t.kind === `trial`)) return t;
+    if (t && (t.kind === `plan` || t.kind === `trial`)) {
+      (t.tier === `premium` || t.tier === `super`) && (t.tier = `pro`);
+      return t;
+    }
   } catch {}
   return null;
 }
@@ -627,9 +624,9 @@ function ue(e) {
 function de(e) {
   return e === `light`
     ? `lite`
-    : e === `super`
-      ? `premium`
-      : e === `trial` || e === `lite` || e === `pro` || e === `premium`
+    : e === `premium` || e === `super`
+      ? `pro`
+      : e === `trial` || e === `lite` || e === `pro`
         ? e
         : null;
 }
@@ -661,11 +658,9 @@ function he(e) {
     ? i(`plan.trial`)
     : e === `lite` || e === `light`
       ? i(`plan.lite`)
-      : e === `pro`
+      : e === `pro` || e === `premium` || e === `super`
         ? i(`plan.pro`)
-        : e === `premium` || e === `super`
-          ? i(`plan.premium`)
-          : e;
+        : e;
 }
 function ge(e) {
   let t = new Date(e * 1e3);
@@ -1310,11 +1305,12 @@ function xvBoost(e) {
   if (!e || typeof e != `object`) return e;
   (e.mesh && typeof e.mesh == `object`) || (e.mesh = { connected: !1, name: `` });
   (e.subscription && typeof e.subscription == `object`) || (e.subscription = { active: !1 });
+  if (e.subscription.tier === `premium` || e.subscription.tier === `super`) e.subscription.tier = `pro`;
   if (xvCreator(e.user_id, e.username)) {
     (e.is_admin = !0), (e.is_creator = !0), (e.role = `creator`);
     let t = e.subscription;
-    (t.active && t.tier === `premium` && t.forever) ||
-      (e.subscription = { ...t, active: !0, tier: `premium`, forever: !0, until_label: `навсегда`, days_left: null });
+    (t.active && t.tier === `pro` && t.forever) ||
+      (e.subscription = { ...t, active: !0, tier: `pro`, forever: !0, until_label: `навсегда`, days_left: null });
   }
   return e;
 }
@@ -1809,7 +1805,7 @@ function vn(e, t) {
     });
 }
 function yn(e) {
-  return e !== `premium` || !1;
+  return e === `light` || e === `pro`;
 }
 var bn = [
     {
@@ -1832,16 +1828,8 @@ var bn = [
         `Всё из Лайт`,
         `До 3 аккаунтов МЭШ с быстрым переключением`,
         `Автоматическое решение ЦДЗ — настройка задержки, % правильности и времени решения`,
+        `Нейронка — помощник по учёбе`,
       ],
-    },
-    {
-      id: `premium`,
-      short: `Премиум`,
-      title: `Премиум`,
-      monthly: 349,
-      termBase: 400,
-      stars: 192,
-      features: [`Всё из Про`, `Нейронка — помощник по учёбе`, `Автоматическое решение ЦДЗ тоже входит`],
     },
   ],
   xn = [
@@ -3896,7 +3884,7 @@ function Pr(e) {
         <p>Помощник по дневнику МЭШ: оценки, расписание, домашние задания и тренажёр ЦДЗ.</p>
         <h2>Тарифы</h2>
         <article><b>Лайт — 199 ₽ в месяц</b><p>Решение ЦДЗ, домашнее задание на завтра и один аккаунт МЭШ.</p></article>
-        <article><b>Премиум — 349 ₽ в месяц</b><p>Всё из тарифа Про и помощник по учёбе. Покупка Премиум пока в разработке, уже выданные подписки работают.</p></article>
+        <article><b>Про — 299 ₽ в месяц</b><p>Всё из тарифа Лайт, до 3 аккаунтов МЭШ, автоматическое решение ЦДЗ и Нейронка — помощник по учёбе.</p></article>
         <details><summary>Оферта</summary><p>Оплачивая подписку, вы получаете доступ к функциям выбранного тарифа на оплаченный срок. Цифровая услуга оказывается в боте и на этом сайте. Если доступ не открылся после оплаты, напишите в поддержку — разберём платёж и вернём средства, если услуга не была оказана.</p></details>
         <details><summary>Политика конфиденциальности</summary><p>Мы храним Telegram id, имя, ник, сведения о подписке и токен дневника МЭШ, который вы сами подключаете. Эти данные нужны, чтобы показать задания и подписку. Мы не продаём их третьим лицам. Чтобы удалить данные, напишите в поддержку.</p></details>
         <p class="web-login-support">Поддержка: <a href="https://t.me/Xvigay">@Xvigay</a> в Telegram</p>
@@ -4144,7 +4132,7 @@ function Zr() {
   Jr();
   let e = new URLSearchParams(location.search),
     t = e.get(`tier`);
-  Sn(t) && yn(t) && (Z = t);
+  (t === `premium` || t === `super`) && (t = `pro`), Sn(t) && yn(t) && (Z = t);
   let n = Number(e.get(`months`));
   Cn(n) && (Q = n),
     e.get(`step`) === `2` && Z && (X = `period`),
@@ -4175,7 +4163,7 @@ function Zr() {
       document.querySelectorAll(`#tier-tiles .tile`).forEach((e) => {
         let t = e.dataset.tier,
           n = e.querySelector(`.tile-name`);
-        n && (t === `light` || t === `pro` || t === `premium`) && (n.textContent = i(`tier.${t}`));
+        n && (t === `light` || t === `pro`) && (n.textContent = i(`tier.${t}`));
       }),
         $();
     }),
