@@ -111,6 +111,18 @@ var e = {
       "solve.submitted": `Тест сдан в МЭШ`,
       "solve.meshHint": `Чтобы сдать тест, обнови вход в МЭШ — это займёт одно нажатие.`,
       "solve.stats": `Решено: {x}/{y} · Цель: {p}%`,
+      "solve.again": `Решить повторно`,
+      "result.view": `Посмотреть результат`,
+      "result.loading": `Загружаю результат…`,
+      "result.fail": `Не удалось загрузить результат. Попробуй позже.`,
+      "result.score": `{x} из {y} · {p}%`,
+      "result.time": `Время решения: {m} мин {s} сек`,
+      "result.finished": `Сдано: {t}`,
+      "result.target": `Заказано: {p}%`,
+      "result.attempts": `Попыток: {n}`,
+      "result.q": `№ {n}`,
+      "result.redo": `Пересдача {n} из {m}`,
+      "result.redoOnly": `Пересдача {n}`,
       "auto.title": `Авторешение ЦДЗ`,
       "auto.loading": `Загрузка настроек…`,
       "auto.offline": `Сейчас нет связи с сервером. Настройки авторешения появятся, когда соединение восстановится.`,
@@ -302,6 +314,18 @@ var e = {
       "solve.submitted": `Test submitted to MESH`,
       "solve.meshHint": `To submit the test, refresh MESH sign-in — it takes one tap.`,
       "solve.stats": `Solved: {x}/{y} · Target: {p}%`,
+      "solve.again": `Solve again`,
+      "result.view": `View result`,
+      "result.loading": `Loading the result…`,
+      "result.fail": `Could not load the result. Try again later.`,
+      "result.score": `{x} of {y} · {p}%`,
+      "result.time": `Solve time: {m} min {s} sec`,
+      "result.finished": `Finished: {t}`,
+      "result.target": `Requested: {p}%`,
+      "result.attempts": `Attempts: {n}`,
+      "result.q": `No. {n}`,
+      "result.redo": `Retake {n} of {m}`,
+      "result.redoOnly": `Retake {n}`,
       "auto.title": `Auto-solve tasks`,
       "auto.loading": `Loading settings…`,
       "auto.offline": `No server connection right now. Auto-solve settings will appear when the connection is back.`,
@@ -2812,9 +2836,10 @@ function gr() {
     </div>`;
 }
 var cdzSolveGen = 0,
-  cdzPollTimer = 0;
+  cdzPollTimer = 0,
+  cdzResultGen = 0;
 function cdzStopSolve() {
-  (cdzSolveGen += 1), window.clearTimeout(cdzPollTimer), (cdzPollTimer = 0);
+  (cdzSolveGen += 1), (cdzResultGen += 1), window.clearTimeout(cdzPollTimer), (cdzPollTimer = 0);
 }
 function cdzBlank(e) {
   return {
@@ -2824,6 +2849,7 @@ function cdzBlank(e) {
     text: e.text || e.title || e.description || ``,
     deadline: String(xvDateLabel(e) || e.deadline || cdzFmtDate(e) || ``),
     status: e.status || `open`,
+    has_result: !!e.has_result,
     phase: `idle`,
     accuracy: 90,
     duration_min: 5,
@@ -2834,7 +2860,170 @@ function cdzBlank(e) {
     error: ``,
     auth: !1,
     mesh: !1,
+    redo_count: 0,
+    redo_max: 0,
+    view: null,
+    resultMsg: ``,
+    qOpen: {},
   };
+}
+function cdzRedoText(e) {
+  let t = Number(e?.redo_count);
+  if (!Number.isFinite(t) || t <= 0) return ``;
+  let n = Number(e?.redo_max ?? e?.redo_limit ?? e?.max_redo);
+  return Number.isFinite(n) && n > 0 ? xvT(`result.redo`, { n: t, m: n }) : xvT(`result.redoOnly`, { n: t });
+}
+function cdzResultSafe(e) {
+  let t = String(e || ``).trim();
+  return !t ||
+    /init-data|x-telegram|unauthorized|\b401\b|bearer\s|authorization|traceback|exception|stack|typeerror|failed to fetch|networkerror/i.test(
+      t,
+    )
+    ? i(`result.fail`)
+    : t;
+}
+function cdzFmtDurFull(e) {
+  let t = Math.max(0, Math.round(Number(e) || 0)),
+    n = Math.floor(t / 60),
+    r = t % 60;
+  return xvT(`result.time`, { m: n, s: r });
+}
+function cdzMoscowTime(e) {
+  let t = Number(e);
+  if (!Number.isFinite(t) || t <= 0) return ``;
+  t < 1e12 && (t *= 1e3);
+  try {
+    return new Intl.DateTimeFormat(r() === `en` ? `en-GB` : `ru-RU`, {
+      timeZone: `Europe/Moscow`,
+      day: `2-digit`,
+      month: `2-digit`,
+      year: `numeric`,
+      hour: `2-digit`,
+      minute: `2-digit`,
+    }).format(new Date(t));
+  } catch {
+    return ``;
+  }
+}
+function cdzScoreTone(e) {
+  let t = Number(e);
+  return !Number.isFinite(t) ? `mid` : t >= 80 ? `good` : t >= 50 ? `mid` : `bad`;
+}
+function cdzResultSkel() {
+  return `<div class="cdz-res-skel" aria-busy="true" aria-label="${G(i(`result.loading`))}">
+      <div class="cdz-res-skel-ring"></div>
+      <div class="cdz-res-skel-line is-lg"></div>
+      <div class="cdz-res-skel-line"></div>
+      <div class="cdz-res-skel-line is-sm"></div>
+      <div class="cdz-res-skel-card"></div>
+      <div class="cdz-res-skel-card"></div>
+      <div class="cdz-res-skel-card"></div>
+    </div>`;
+}
+function cdzViewHtml(e) {
+  let t = e && typeof e == `object` ? e : {},
+    n = t.score && typeof t.score == `object` ? t.score : {},
+    a = Number(n.got),
+    o = Number(n.max),
+    s = Number(n.percent);
+  Number.isFinite(a) || (a = 0),
+    Number.isFinite(o) || (o = 0),
+    Number.isFinite(s) || (s = o ? Math.round((a / o) * 100) : 0);
+  let c = Math.max(0, Math.min(100, Math.round(s))),
+    l = cdzScoreTone(c),
+    u = 2 * Math.PI * 30,
+    d = u - (u * c) / 100,
+    f =
+      t.duration_sec != null && Number.isFinite(Number(t.duration_sec))
+        ? Number(t.duration_sec)
+        : Number(t.duration_min) > 0
+          ? Number(t.duration_min) * 60
+          : 0,
+    p = cdzMoscowTime(t.finished_at),
+    m = Number(t.accuracy_target),
+    h = Array.isArray(t.attempts_history) ? t.attempts_history : [],
+    g = Array.isArray(t.questions) ? t.questions : [],
+    _ = K?.qOpen && typeof K.qOpen == `object` ? K.qOpen : {};
+  return `<div class="cdz-view">
+      <div class="cdz-view-score">
+        <svg class="cdz-res-ring is-${l}" viewBox="0 0 72 72" aria-hidden="true">
+          <circle class="cdz-res-ring-bg" cx="36" cy="36" r="30"></circle>
+          <circle class="cdz-res-ring-fg" cx="36" cy="36" r="30" stroke-dasharray="${u.toFixed(2)}" stroke-dashoffset="${d.toFixed(2)}"></circle>
+        </svg>
+        <div class="cdz-view-score-copy">
+          <b>${G(xvT(`result.score`, { x: a, y: o, p: c }))}</b>
+          <p>${G(cdzFmtDurFull(f))}</p>
+          ${p ? `<p>${G(xvT(`result.finished`, { t: p }))}</p>` : ``}
+          ${Number.isFinite(m) ? `<p>${G(xvT(`result.target`, { p: Math.round(m) }))}</p>` : ``}
+          ${h.length > 1 ? `<p>${G(xvT(`result.attempts`, { n: h.length }))}</p>` : ``}
+        </div>
+      </div>
+      ${
+        g.length
+          ? `<div class="cdz-view-qs">${g
+              .map((e, t) => {
+                let n = e?.index ?? e?.n ?? e?.num ?? t + 1,
+                  r = String(e?.prompt || e?.question || e?.text || ``),
+                  a = e?.answer == null ? `` : String(e.answer),
+                  o = e?.correct === !0 ? `ok` : e?.correct === !1 ? `bad` : `na`,
+                  s = o === `ok` ? `✓` : o === `bad` ? `✗` : `—`,
+                  c = !!_[String(n)] || !!_[String(t)];
+                return `<article class="cdz-view-q ${c ? `is-open` : ``}" data-cdz-q="${G(String(n))}" role="button" tabindex="0">
+                    <div class="cdz-view-q-top"><b>${G(xvT(`result.q`, { n }))}</b><span class="cdz-view-mark is-${o}">${s}</span></div>
+                    ${r ? `<p class="cdz-view-prompt">${G(r)}</p>` : ``}
+                    ${a ? `<p class="cdz-q-ans">${G(a)}</p>` : ``}
+                  </article>`;
+              })
+              .join(``)}</div>`
+          : ``
+      }
+    </div>`;
+}
+async function cdzLoadResult() {
+  if (!K) return;
+  let e = K,
+    t = ++cdzResultGen;
+  (K = { ...K, phase: `result-load`, view: null, resultMsg: ``, qOpen: {} }), q();
+  try {
+    let n = await cdzApi(`/api/cdz/result?cdz_id=${encodeURIComponent(String(e.id))}`, null, 15e3);
+    if (t !== cdzResultGen || !K || String(K.id) !== String(e.id)) return;
+    if (n.status === 403) {
+      (K = { ...K, phase: `idle`, view: null, resultMsg: `` }), q(), tr();
+      return;
+    }
+    let r = n.data && typeof n.data == `object` ? n.data : {};
+    if (n.status === 401 || cdzAuthFail(n.status, r)) {
+      (K = { ...K, phase: `result-err`, resultMsg: i(`solve.session`), view: null }), q();
+      return;
+    }
+    if (r.ok === !1) {
+      (K = { ...K, phase: `result-err`, resultMsg: cdzResultSafe(r.message || r.error || r.detail), view: null }), q();
+      return;
+    }
+    if (n.status < 200 || n.status >= 300 || r.ok !== !0) {
+      (K = {
+        ...K,
+        phase: `result-err`,
+        resultMsg: cdzResultSafe(r.message || r.error || r.detail || i(`result.fail`)),
+        view: null,
+      }),
+        q();
+      return;
+    }
+    (K = {
+      ...K,
+      phase: `result`,
+      view: r,
+      resultMsg: ``,
+      subject: r.subject || K.subject,
+      title: r.title || K.title,
+      qOpen: {},
+    }),
+      q();
+  } catch {
+    if (t !== cdzResultGen || !K || String(K.id) !== String(e.id)) return;
+    (K = { ...K, phase: `result-err`, resultMsg: i(`result.fail`), view: null }), q();
+  }
 }
 async function cdzApi(e, t, n = 12e3) {
   let r = await it(6e3);
@@ -2984,7 +3173,12 @@ function cdzPollJob(e, t, n) {
           );
           return;
         }
-        (K = { ...K, progress: i.progress || K.progress || xvMsg(`solve.loading`) }),
+        (K = {
+          ...K,
+          progress: i.progress || K.progress || xvMsg(`solve.loading`),
+          redo_count: Number(i.redo_count) || K.redo_count || 0,
+          redo_max: Number(i.redo_max ?? i.redo_limit ?? i.max_redo) || K.redo_max || 0,
+        }),
           xvWhenIdle(q),
           cdzPollJob(e, t, n);
       } catch {
@@ -3043,7 +3237,13 @@ async function cdzStartSolve() {
     }
     let r = n.data && typeof n.data == `object` ? n.data : {};
     if (r.job_id && r.status !== `done` && r.status !== `error`) {
-      (K = { ...K, job_id: String(r.job_id), progress: r.progress || K.progress }),
+      (K = {
+        ...K,
+        job_id: String(r.job_id),
+        progress: r.progress || K.progress,
+        redo_count: Number(r.redo_count) || 0,
+        redo_max: Number(r.redo_max ?? r.redo_limit ?? r.max_redo) || 0,
+      }),
         q(),
         cdzLoadJobs(!0),
         cdzPollJob(String(r.job_id), e.id, t);
@@ -3062,15 +3262,17 @@ function _r() {
     t = K.title && K.text && K.title !== K.text ? `<p class="cdz-sheet-title">${G(K.title)}</p>` : ``,
     n = `${t}<p class="task">${G(e)}</p>`,
     r = ``,
-    a = ``;
+    a = ``,
+    xvView = K.phase === `result` || K.phase === `result-load` || K.phase === `result-err`,
+    xvRedo = cdzRedoText(K);
   if (K.phase === `opts`) {
     (n += `<div class="cdz-solve-opts"><p class="cdz-auto-label">${i(`solve.acc`)}</p>${cdzSolveChips(`acc`, cdzAccFb(), K.accuracy ?? 90)}<p class="cdz-auto-label">${i(`solve.time`)}</p>${cdzSolveChips(`dur`, cdzSolveDur(), K.duration_min ?? 5)}<p class="cdz-auto-label">${i(`solve.mode`)}</p><div class="cdz-opts"><button type="button" class="chip ${K.submit !== !1 ? `is-on` : ``}" data-cdz-submit="1">${i(`solve.submit`)}</button><button type="button" class="chip ${K.submit === !1 ? `is-on` : ``}" data-cdz-submit="0">${i(`solve.answers`)}</button></div></div>`),
       (a = `<button type="button" class="btn btn-primary cdz-sheet-solve" data-cdz-start><span class="sheen"></span><span class="btn-label">${i(`solve.start`)}</span></button><button type="button" class="btn btn-secondary" data-cdz-back>${i(`back`)}</button>`);
   } else if (K.phase === `run`) {
-    (n += `<div class="cdz-progress"><span class="cdz-spin" aria-hidden="true"></span><p>${G(K.progress || i(`solve.loading`))}</p></div>`),
+    (n += `<div class="cdz-progress"><span class="cdz-spin" aria-hidden="true"></span><p>${G(K.progress || i(`solve.loading`))}</p></div>${xvRedo ? `<p class="cdz-res-note">${G(xvRedo)}</p>` : ``}`),
       (a = `<button type="button" class="btn btn-secondary" data-solve-close>${i(`solve.close`)}</button>`);
   } else if (K.phase === `done` || K.phase === `err`) {
-    (n += cdzResultHtml(K.result || { ok: !1, error: K.error })),
+    (n += `${xvRedo ? `<p class="cdz-res-note">${G(xvRedo)}</p>` : ``}${cdzResultHtml(K.result || { ok: !1, error: K.error })}`),
       (a = K.auth
         ? `<button type="button" class="btn btn-primary" data-cdz-reopen><span class="sheen"></span><span class="btn-label">${i(`solve.reopen`)}</span></button><button type="button" class="btn btn-secondary" data-solve-close>${i(`solve.close`)}</button>`
         : K.mesh || K.result?.needs_eom_auth
@@ -3078,10 +3280,27 @@ function _r() {
           : K.phase === `err`
             ? `<button type="button" class="btn btn-primary" data-cdz-retry><span class="sheen"></span><span class="btn-label">${i(`solve.retry`)}</span></button><button type="button" class="btn btn-secondary" data-solve-close>${i(`solve.close`)}</button>`
             : `<button type="button" class="btn btn-secondary" data-solve-close>${i(`solve.close`)}</button>`);
+  } else if (K.phase === `result-load`) {
+    (n = cdzResultSkel()),
+      (a = `<button type="button" class="btn btn-secondary" data-cdz-result-back>${i(`back`)}</button><button type="button" class="btn btn-secondary" data-solve-close>${i(`solve.close`)}</button>`);
+  } else if (K.phase === `result`) {
+    (n = cdzViewHtml(K.view)),
+      (a = `<button type="button" class="btn btn-secondary" data-cdz-result-back>${i(`back`)}</button><button type="button" class="btn btn-secondary" data-solve-close>${i(`solve.close`)}</button>`);
+  } else if (K.phase === `result-err`) {
+    (n = `<p class="cdz-res-err">${G(K.resultMsg || i(`result.fail`))}</p>`),
+      (a = `<button type="button" class="btn btn-primary cdz-sheet-solve" data-cdz-solve><span class="sheen"></span><span class="btn-label">${i(`solve.again`)}</span></button><button type="button" class="btn btn-secondary" data-cdz-result-back>${i(`back`)}</button><button type="button" class="btn btn-secondary" data-solve-close>${i(`solve.close`)}</button>`);
+  } else if (K.status === `done`) {
+    a = `<button type="button" class="btn btn-primary cdz-sheet-solve" data-cdz-solve><span class="sheen"></span><span class="btn-label">${i(`solve.again`)}</span></button><button type="button" class="btn btn-secondary cdz-sheet-result" data-cdz-result><span class="btn-label">${i(`result.view`)}</span></button><button type="button" class="btn btn-secondary" data-solve-close>${i(`solve.close`)}</button>`;
   } else {
     a = `<button type="button" class="btn btn-primary cdz-sheet-solve" data-cdz-solve><span class="sheen"></span><span class="btn-label">${i(`solve`)}</span></button><button type="button" class="btn btn-secondary" data-solve-close>${i(`solve.close`)}</button>`;
   }
-  return `<div class="topic-layer"><div class="sheet-card cdz-sheet"><h3>${G(K.subject || K.title || i(`tab.cdz`))}</h3><p class="cdz-sheet-meta"><span>${G(K.deadline || ``)}</span><em class="st st-${K.status || `open`}">${G(Yn(K.status))}</em></p><div class="cdz-sheet-body">${n}${r}</div>${a}</div></div>`;
+  return `<div class="topic-layer"><div class="sheet-card cdz-sheet"><h3>${G(K.subject || K.title || i(`tab.cdz`))}</h3>${
+    xvView
+      ? K.title
+        ? `<p class="cdz-sheet-title">${G(K.title)}</p>`
+        : ``
+      : `<p class="cdz-sheet-meta"><span>${G(K.deadline || ``)}</span><em class="st st-${K.status || `open`}">${G(Yn(K.status))}</em></p>`
+  }<div class="cdz-sheet-body">${n}${r}</div>${a}</div></div>`;
 }
 function vr() {
   if (!Mn) return ``;
@@ -3487,8 +3706,35 @@ function xr() {
           accuracy: K.accuracy ?? 90,
           duration_min: K.duration_min ?? 5,
           submit: K.submit !== !1,
+          view: null,
+          resultMsg: ``,
         }),
           q();
+      }),
+    W()
+      ?.querySelector(`[data-cdz-result]`)
+      ?.addEventListener(`click`, () => {
+        if (!K || K.phase === `run` || K.phase === `result-load`) return;
+        cdzLoadResult();
+      }),
+    W()
+      ?.querySelector(`[data-cdz-result-back]`)
+      ?.addEventListener(`click`, () => {
+        cdzStopSolve(), (K = null), q();
+      }),
+    W()
+      ?.querySelectorAll(`[data-cdz-q]`)
+      .forEach((e) => {
+        let t = () => {
+          if (!K || K.phase !== `result`) return;
+          let t = String(e.dataset.cdzQ || ``),
+            n = { ...(K.qOpen || {}) };
+          n[t] ? delete n[t] : (n[t] = !0), (K = { ...K, qOpen: n }), q();
+        };
+        e.addEventListener(`click`, t),
+          e.addEventListener(`keydown`, (e) => {
+            (e.key === `Enter` || e.key === ` `) && (e.preventDefault(), t());
+          });
       }),
     W()
       ?.querySelectorAll(`[data-cdz-acc]`)
