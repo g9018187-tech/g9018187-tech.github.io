@@ -72,6 +72,18 @@ var e = {
       "weekday.5": `Пятница`,
       "weekday.6": `Суббота`,
       "weekday.7": `Воскресенье`,
+      "month.1": `Январь`,
+      "month.2": `Февраль`,
+      "month.3": `Март`,
+      "month.4": `Апрель`,
+      "month.5": `Май`,
+      "month.6": `Июнь`,
+      "month.7": `Июль`,
+      "month.8": `Август`,
+      "month.9": `Сентябрь`,
+      "month.10": `Октябрь`,
+      "month.11": `Ноябрь`,
+      "month.12": `Декабрь`,
       "cdz.clear": `Очистить`,
       "job.empty": `Сейчас ничего не решается. Открой любое ЦДЗ и нажми «Решить» — процесс появится здесь.`,
       "job.solved": `Решено {x} из {y}`,
@@ -275,6 +287,18 @@ var e = {
       "weekday.5": `Friday`,
       "weekday.6": `Saturday`,
       "weekday.7": `Sunday`,
+      "month.1": `January`,
+      "month.2": `February`,
+      "month.3": `March`,
+      "month.4": `April`,
+      "month.5": `May`,
+      "month.6": `June`,
+      "month.7": `July`,
+      "month.8": `August`,
+      "month.9": `September`,
+      "month.10": `October`,
+      "month.11": `November`,
+      "month.12": `December`,
       "cdz.clear": `Clear`,
       "job.empty": `Nothing is being solved right now. Open any task and tap Solve — progress will show up here.`,
       "job.solved": `Solved {x} of {y}`,
@@ -1388,7 +1412,7 @@ function Ct() {
 }
 async function wt() {
   try {
-    let e = await y(`/api/cdz`),
+    let e = await y(`/api/cdz?scope=all`),
       t = e.items;
     return e.demo || lt(at, t), { items: t, demo: !!e.demo };
   } catch {
@@ -1890,6 +1914,10 @@ var j = `cdz`,
   N = [],
   jn = !0,
   cdzQ = ``,
+  cdzShown = 36,
+  cdzListSig = ``,
+  cdzListMonth = ``,
+  cdzMoreObs = null,
   cdzAuto = null,
   cdzAutoSt = `idle`,
   cdzAutoMsg = ``,
@@ -2078,8 +2106,34 @@ function cdzVisible() {
   let e = cdzFilterItems(),
     t = cdzQ.trim();
   if (t) e = e.filter((e) => cdzMatch(e, t));
-  else if (kn === `all` || kn === `important`) e = e.filter((e) => !cdzStale(e));
+  else if (kn === `important`) e = e.filter((e) => !cdzStale(e));
   return kn === `past` ? [...e].sort((e, t) => xvDateKey(t).localeCompare(xvDateKey(e))) : cdzSmartSort(e);
+}
+function cdzSyncShown() {
+  let e = `${kn}|${cdzQ.trim()}`;
+  e !== cdzListSig && ((cdzListSig = e), (cdzShown = 36), (cdzListMonth = ``));
+}
+function cdzMonthLabel(e) {
+  let t = String(e || ``).split(`-`),
+    n = Number(t[1]);
+  return n ? `${i(`month.${n}`)} ${t[0]}` : ``;
+}
+function cdzIsPastItem(e) {
+  let t = xvDateKey(e);
+  return !!t && t < xvDates().effectiveToday;
+}
+function cdzRowsHtml(e, t = ``) {
+  let n = t,
+    r = kn === `all` || kn === `past`,
+    a = ``;
+  for (let t of e) {
+    if (r && cdzIsPastItem(t)) {
+      let e = xvDateKey(t).slice(0, 7);
+      e && e !== n && ((a += `<div class="cdz-month">${G(cdzMonthLabel(e))}</div>`), (n = e));
+    }
+    a += cdzRow(t);
+  }
+  return { html: a, month: n };
 }
 function cdzRow(e) {
   return `<button type="button" class="row as-btn cdz-row" data-cdz="${G(String(e.id || ``))}">
@@ -2091,11 +2145,81 @@ function cdzRow(e) {
       </button>`;
 }
 function cdzListHtml() {
-  let t = cdzVisible()
-      .map((e) => cdzRow(e))
-      .join(``),
-    n = cdzQ.trim() ? i(`cdz.notFound`) : i(`empty`);
-  return t || `<p class="muted">${n}</p>`;
+  cdzSyncShown();
+  let e = cdzVisible(),
+    t = e.slice(0, cdzShown),
+    n = cdzRowsHtml(t),
+    r = cdzQ.trim() ? i(`cdz.notFound`) : i(`empty`);
+  cdzListMonth = n.month;
+  let a = n.html || `<p class="muted">${r}</p>`;
+  return e.length > t.length ? `${a}<div class="cdz-more" data-cdz-more aria-hidden="true"></div>` : a;
+}
+function cdzBindRows(e) {
+  (e || W())
+    ?.querySelectorAll(`[data-cdz]`)
+    .forEach((e) => {
+      if (e.dataset.bound === `1`) return;
+      (e.dataset.bound = `1`),
+        e.addEventListener(`click`, () => {
+          let t = N.find((t) => String(t.id) === String(e.dataset.cdz || ``));
+          if (!t) return;
+          cdzStopSolve(), (K = cdzBlank(t)), q();
+        });
+    });
+}
+function cdzAppendMore() {
+  let e = W()?.querySelector(`.page[data-page="cdz"] .list`);
+  if (!e || kn === `auto` || kn === `progress`) return;
+  let t = cdzVisible();
+  if (cdzShown >= t.length) {
+    e.querySelector(`[data-cdz-more]`)?.remove();
+    return;
+  }
+  let n = t.slice(cdzShown, cdzShown + 36);
+  cdzShown += n.length;
+  let r = cdzRowsHtml(n, cdzListMonth);
+  cdzListMonth = r.month;
+  let a = e.querySelector(`[data-cdz-more]`);
+  a ? a.insertAdjacentHTML(`beforebegin`, r.html) : e.insertAdjacentHTML(`beforeend`, r.html);
+  cdzShown >= t.length && a?.remove();
+  cdzBindRows(e);
+  let o = e.closest(`.page`),
+    s = e.querySelector(`[data-cdz-more]`);
+  if (o && s && cdzShown < t.length) {
+    let e = s.getBoundingClientRect(),
+      t = o.getBoundingClientRect();
+    e.top < t.bottom + 280 && cdzAppendMore();
+  }
+}
+function cdzFillViewport() {
+  let e = W()?.querySelector(`.page[data-page="cdz"]`);
+  if (!e || kn === `auto` || kn === `progress`) return;
+  for (let t = 0; t < 24 && cdzShown < cdzVisible().length && e.scrollHeight <= e.clientHeight + 280; t += 1) cdzAppendMore();
+}
+function cdzBindListMore() {
+  cdzMoreObs?.disconnect(), (cdzMoreObs = null);
+  let e = W()?.querySelector(`.page[data-page="cdz"]`);
+  if (!e) return;
+  let t = () => {
+    if (kn === `auto` || kn === `progress`) return;
+    e.scrollTop + e.clientHeight >= e.scrollHeight - 280 && cdzAppendMore(), cdzFillViewport();
+  };
+  e.addEventListener(`scroll`, t, { passive: !0 }), requestAnimationFrame(t);
+  let n = e.querySelector(`[data-cdz-more]`);
+  if (n && window.IntersectionObserver) {
+    (cdzMoreObs = new IntersectionObserver(
+      (entries) => {
+        entries.some((entry) => entry.isIntersecting) && (cdzAppendMore(), cdzFillViewport());
+      },
+      { root: e, rootMargin: `280px 0px` },
+    )),
+      cdzMoreObs.observe(n);
+  }
+}
+function cdzRestoreListScroll(e, t) {
+  if (!e || j !== `cdz` || kn === `auto` || kn === `progress`) return;
+  for (let n = 0; n < 40 && t > 0 && cdzShown < cdzVisible().length && e.scrollHeight < t + e.clientHeight + 40; n += 1)
+    cdzAppendMore();
 }
 function cdzSearchHtml() {
   return `<div class="cdz-search"><span class="cdz-search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></svg></span><input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" data-cdz-search value="${G(cdzQ)}" placeholder="${G(i(`cdz.search`))}" aria-label="${G(i(`cdz.search`))}">${cdzQ ? `<button type="button" class="cdz-search-x" data-cdz-clear aria-label="${G(i(`cdz.clear`))}">×</button>` : ``}</div>`;
@@ -3335,6 +3459,7 @@ function q() {
     yr(!1),
     xr(),
     br(),
+    cdzRestoreListScroll(e.querySelector(`.page[data-page="${j}"]`), n),
     e.querySelector(`.page[data-page="${j}"]`) && (e.querySelector(`.page[data-page="${j}"]`).scrollTop = n),
     e.querySelector(`.cdz-sheet-body`) && (e.querySelector(`.cdz-sheet-body`).scrollTop = xvCdzBody),
     e.querySelector(`.cdz-job-qs`) && (e.querySelector(`.cdz-job-qs`).scrollTop = xvJobQs),
@@ -3543,6 +3668,8 @@ function xr() {
         });
       }),
     cdzBindJobToggles(),
+    cdzBindRows(),
+    cdzBindListMore(),
     W()
       ?.querySelector(`[data-admin-users]`)
       ?.addEventListener(`click`, () => {
@@ -3683,15 +3810,7 @@ function xr() {
       ?.addEventListener(`change`, (e) => {
         (P = { ...P, notify: e.currentTarget.checked }), wr();
       }),
-    W()
-      ?.querySelectorAll(`[data-cdz]`)
-      .forEach((e) => {
-        e.addEventListener(`click`, () => {
-          let t = N.find((t) => String(t.id) === String(e.dataset.cdz || ``));
-          if (!t) return;
-          cdzStopSolve(), (K = cdzBlank(t)), q();
-        });
-      }),
+    cdzBindRows(),
     W()
       ?.querySelector(`[data-cdz-solve]`)
       ?.addEventListener(`click`, () => {
