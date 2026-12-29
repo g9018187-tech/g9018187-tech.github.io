@@ -48,3 +48,23 @@
 :root[data-theme=light] .cdz-view-q{background:#fff}
 :root[data-theme=light] .cdz-res-ring.is-good .cdz-res-ring-fg{stroke:#157a45}
 :root[data-theme=light] .cdz-view-mark.is-ok{color:#157a45}
+.tabbar{overflow:hidden;isolation:isolate}
+.tab-pill{z-index:0;pointer-events:none;background:rgba(255,255,255,.10);box-shadow:none;background:color-mix(in srgb, var(--accent) 18%, rgba(255,255,255,.10))}
+.tabbar button{z-index:1;appearance:none;-webkit-appearance:none;background:transparent;background-color:transparent;box-shadow:none;outline:none;overflow:visible;min-width:0;width:100%;padding:6px 8px;cursor:pointer;-webkit-tap-highlight-color:transparent;color:#ffffffb8}
+.tabbar button span{position:relative;z-index:1;max-width:100%;overflow:visible;white-space:nowrap;line-height:1.2}
+.tabbar button svg{position:relative;z-index:1;flex:none}
+.tabbar button.is-on{color:var(--ink)}
+.tabbar button:hover,.tabbar button:focus,.tabbar button:focus-visible,.tabbar button:active{background:transparent;background-color:transparent;box-shadow:none}
+.tabbar button:hover{color:#ffffffd6}
+.tabbar button.is-on:hover,.tabbar button.is-on:focus,.tabbar button.is-on:active{color:var(--ink)}
+.tabbar button:focus-visible{outline:2px solid color-mix(in srgb, var(--accent) 55%, transparent);outline-offset:-2px;border-radius:16px}
+:root[data-theme=light] .tabbar{background:#fff}
+:root[data-theme=light] .tab-pill{background:rgba(22,22,26,.08);background:color-mix(in srgb, var(--accent) 16%, rgba(22,22,26,.08))}
+:root[data-theme=light] .tabbar button{color:#16161a9e}
+:root[data-theme=light] .tabbar button.is-on,:root[data-theme=light] .tabbar button.is-on:hover,:root[data-theme=light] .tabbar button.is-on:focus,:root[data-theme=light] .tabbar button.is-on:active{color:var(--ink)}
+:root[data-theme=light] .tabbar button:hover{color:#16161ad6}
+.cdz-row{content-visibility:auto;contain-intrinsic-size:auto 68px}
+.cdz-month{letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 4px 6px;font-size:12px;font-weight:700}
+.cdz-more{height:1px;width:100%}
+.cdz-load{display:grid;gap:10px;padding:8px 0 4px}
+.cdz-load .cdz-res-skel-card{background:linear-gradient(90deg, color-mix(in srgb, var(--ink) 8%, transparent), color-mix(in srgb, var(--ink) 16%, transparent), color-mix(in srgb, var(--ink) 8%, transparent));background-size:200% 100%;animation:1.2s linear infinite cdz-skel}

@@ -54,6 +54,9 @@ var e = {
       "filter.auto": `Авторешение`,
       "cdz.search": `Поиск ЦДЗ`,
       "cdz.notFound": `Ничего не найдено`,
+      "cdz.loading": `Загружаю ЦДЗ…`,
+      "cdz.retry": `Не удалось загрузить ЦДЗ. Пробую ещё раз.`,
+      "cdz.retryBtn": `Повторить`,
       demo: `Демо-данные`,
       "status.open": `К сроку`,
       "status.overdue": `Просрочено`,
@@ -72,6 +75,18 @@ var e = {
       "weekday.5": `Пятница`,
       "weekday.6": `Суббота`,
       "weekday.7": `Воскресенье`,
+      "month.1": `Январь`,
+      "month.2": `Февраль`,
+      "month.3": `Март`,
+      "month.4": `Апрель`,
+      "month.5": `Май`,
+      "month.6": `Июнь`,
+      "month.7": `Июль`,
+      "month.8": `Август`,
+      "month.9": `Сентябрь`,
+      "month.10": `Октябрь`,
+      "month.11": `Ноябрь`,
+      "month.12": `Декабрь`,
       "cdz.clear": `Очистить`,
       "job.empty": `Сейчас ничего не решается. Открой любое ЦДЗ и нажми «Решить» — процесс появится здесь.`,
       "job.solved": `Решено {x} из {y}`,
@@ -257,6 +272,9 @@ var e = {
       "filter.auto": `Auto-solve`,
       "cdz.search": `Search tasks`,
       "cdz.notFound": `Nothing found`,
+      "cdz.loading": `Loading tasks…`,
+      "cdz.retry": `Could not load tasks. Trying again.`,
+      "cdz.retryBtn": `Retry`,
       demo: `Demo data`,
       "status.open": `Due`,
       "status.overdue": `Overdue`,
@@ -275,6 +293,18 @@ var e = {
       "weekday.5": `Friday`,
       "weekday.6": `Saturday`,
       "weekday.7": `Sunday`,
+      "month.1": `January`,
+      "month.2": `February`,
+      "month.3": `March`,
+      "month.4": `April`,
+      "month.5": `May`,
+      "month.6": `June`,
+      "month.7": `July`,
+      "month.8": `August`,
+      "month.9": `September`,
+      "month.10": `October`,
+      "month.11": `November`,
+      "month.12": `December`,
       "cdz.clear": `Clear`,
       "job.empty": `Nothing is being solved right now. Open any task and tap Solve — progress will show up here.`,
       "job.solved": `Solved {x} of {y}`,
@@ -1261,7 +1291,7 @@ function lt(e, t) {
 }
 function ut() {
   let e = ct(at);
-  return Array.isArray(e) ? e : null;
+  return Array.isArray(e) ? cdzDedupe(e) : null;
 }
 function dt() {
   let e = ct(ot);
@@ -1386,13 +1416,31 @@ function Ct() {
     referral: i?.referral,
   };
 }
+function cdzDedupe(e) {
+  let t = new Set(),
+    n = [];
+  for (let r of e || []) {
+    if (!r || typeof r != `object`) continue;
+    let e = r.id == null || r.id === `` ? `` : String(r.id);
+    if (e) {
+      if (t.has(e)) continue;
+      t.add(e);
+    }
+    n.push(r);
+  }
+  return n;
+}
+function cdzItemsOf(e) {
+  let t = Array.isArray(e?.items) ? e.items : Array.isArray(e?.cdz) ? e.cdz : [];
+  return cdzDedupe(t);
+}
 async function wt() {
   try {
-    let e = await y(`/api/cdz`),
-      t = e.items;
-    return e.demo || lt(at, t), { items: t, demo: !!e.demo };
+    let e = await y(`/api/cdz`, 12e3),
+      t = cdzItemsOf(e);
+    return e.demo || lt(at, t), { items: t, demo: !!e.demo, partial: !!e.partial };
   } catch {
-    return { items: Re(), demo: !0 };
+    return { items: [], demo: !0 };
   }
 }
 async function Tt() {
@@ -1890,6 +1938,14 @@ var j = `cdz`,
   N = [],
   jn = !0,
   cdzQ = ``,
+  cdzShown = 36,
+  cdzListSig = ``,
+  cdzListMonth = ``,
+  cdzMoreObs = null,
+  cdzLoadSt = `idle`,
+  cdzLoadTries = 0,
+  cdzLoadTimer = 0,
+  cdzLoadGen = 0,
   cdzAuto = null,
   cdzAutoSt = `idle`,
   cdzAutoMsg = ``,
@@ -2078,8 +2134,34 @@ function cdzVisible() {
   let e = cdzFilterItems(),
     t = cdzQ.trim();
   if (t) e = e.filter((e) => cdzMatch(e, t));
-  else if (kn === `all` || kn === `important`) e = e.filter((e) => !cdzStale(e));
+  else if (kn === `important`) e = e.filter((e) => !cdzStale(e));
   return kn === `past` ? [...e].sort((e, t) => xvDateKey(t).localeCompare(xvDateKey(e))) : cdzSmartSort(e);
+}
+function cdzSyncShown() {
+  let e = `${kn}|${cdzQ.trim()}`;
+  e !== cdzListSig && ((cdzListSig = e), (cdzShown = 36), (cdzListMonth = ``));
+}
+function cdzMonthLabel(e) {
+  let t = String(e || ``).split(`-`),
+    n = Number(t[1]);
+  return n ? `${i(`month.${n}`)} ${t[0]}` : ``;
+}
+function cdzIsPastItem(e) {
+  let t = xvDateKey(e);
+  return !!t && t < xvDates().effectiveToday;
+}
+function cdzRowsHtml(e, t = ``) {
+  let n = t,
+    r = kn === `all` || kn === `past`,
+    a = ``;
+  for (let t of e) {
+    if (r && cdzIsPastItem(t)) {
+      let e = xvDateKey(t).slice(0, 7);
+      e && e !== n && ((a += `<div class="cdz-month">${G(cdzMonthLabel(e))}</div>`), (n = e));
+    }
+    a += cdzRow(t);
+  }
+  return { html: a, month: n };
 }
 function cdzRow(e) {
   return `<button type="button" class="row as-btn cdz-row" data-cdz="${G(String(e.id || ``))}">
@@ -2090,12 +2172,104 @@ function cdzRow(e) {
         </div>
       </button>`;
 }
+function cdzLoadHtml() {
+  if (cdzLoadSt === `retry` && !N.length)
+    return `<div class="cdz-auto-card"><p class="muted">${i(`cdz.retry`)}</p><button type="button" class="btn btn-secondary" data-cdz-reload><span class="btn-label">${i(`cdz.retryBtn`)}</span></button></div>`;
+  return `<div class="cdz-load" role="status" aria-live="polite"><p class="muted">${i(`cdz.loading`)}</p><div class="cdz-res-skel-card"></div><div class="cdz-res-skel-card"></div><div class="cdz-res-skel-card"></div></div>`;
+}
 function cdzListHtml() {
-  let t = cdzVisible()
-      .map((e) => cdzRow(e))
-      .join(``),
-    n = cdzQ.trim() ? i(`cdz.notFound`) : i(`empty`);
-  return t || `<p class="muted">${n}</p>`;
+  if ((cdzLoadSt === `loading` || cdzLoadSt === `retry`) && !N.length) return cdzLoadHtml();
+  cdzSyncShown();
+  let e = cdzVisible(),
+    t = e.slice(0, cdzShown),
+    n = cdzRowsHtml(t),
+    r = cdzQ.trim() ? i(`cdz.notFound`) : i(`empty`);
+  cdzListMonth = n.month;
+  let a = n.html || `<p class="muted">${r}</p>`;
+  return e.length > t.length ? `${a}<div class="cdz-more" data-cdz-more aria-hidden="true"></div>` : a;
+}
+async function cdzLoadList(e = !1) {
+  if (cdzLoadSt === `loading` && !e) return;
+  let t = ++cdzLoadGen;
+  (cdzLoadSt = `loading`), j === `cdz` && !N.length && xvWhenIdle(() => q());
+  let n = await wt();
+  if (t !== cdzLoadGen) return;
+  if (!n.demo) {
+    (N = n.items), (jn = !1), (cdzLoadSt = `ready`), (cdzLoadTries = 0), window.clearTimeout(cdzLoadTimer);
+  } else {
+    (cdzLoadTries += 1),
+      (cdzLoadSt = N.length ? `ready` : `retry`),
+      window.clearTimeout(cdzLoadTimer),
+      (cdzLoadTimer = window.setTimeout(() => cdzLoadList(!0), Math.min(3e4, 6e3 + cdzLoadTries * 3e3)));
+  }
+  xvWhenIdle(() => q());
+}
+function cdzBindRows(e) {
+  (e || W())
+    ?.querySelectorAll(`[data-cdz]`)
+    .forEach((e) => {
+      if (e.dataset.bound === `1`) return;
+      (e.dataset.bound = `1`),
+        e.addEventListener(`click`, () => {
+          let t = N.find((t) => String(t.id) === String(e.dataset.cdz || ``));
+          if (!t) return;
+          cdzStopSolve(), (K = cdzBlank(t)), q();
+        });
+    });
+}
+function cdzAppendMore() {
+  let e = W()?.querySelector(`.page[data-page="cdz"] .list`);
+  if (!e || kn === `auto` || kn === `progress`) return;
+  let t = cdzVisible();
+  if (cdzShown >= t.length) {
+    e.querySelector(`[data-cdz-more]`)?.remove();
+    return;
+  }
+  let n = t.slice(cdzShown, cdzShown + 36);
+  cdzShown += n.length;
+  let r = cdzRowsHtml(n, cdzListMonth);
+  cdzListMonth = r.month;
+  let a = e.querySelector(`[data-cdz-more]`);
+  a ? a.insertAdjacentHTML(`beforebegin`, r.html) : e.insertAdjacentHTML(`beforeend`, r.html);
+  cdzShown >= t.length && a?.remove();
+  cdzBindRows(e);
+  let o = e.closest(`.page`),
+    s = e.querySelector(`[data-cdz-more]`);
+  if (o && s && cdzShown < t.length) {
+    let e = s.getBoundingClientRect(),
+      t = o.getBoundingClientRect();
+    e.top < t.bottom + 280 && cdzAppendMore();
+  }
+}
+function cdzFillViewport() {
+  let e = W()?.querySelector(`.page[data-page="cdz"]`);
+  if (!e || kn === `auto` || kn === `progress`) return;
+  for (let t = 0; t < 24 && cdzShown < cdzVisible().length && e.scrollHeight <= e.clientHeight + 280; t += 1) cdzAppendMore();
+}
+function cdzBindListMore() {
+  cdzMoreObs?.disconnect(), (cdzMoreObs = null);
+  let e = W()?.querySelector(`.page[data-page="cdz"]`);
+  if (!e) return;
+  let t = () => {
+    if (kn === `auto` || kn === `progress`) return;
+    e.scrollTop + e.clientHeight >= e.scrollHeight - 280 && cdzAppendMore(), cdzFillViewport();
+  };
+  e.addEventListener(`scroll`, t, { passive: !0 }), requestAnimationFrame(t);
+  let n = e.querySelector(`[data-cdz-more]`);
+  if (n && window.IntersectionObserver) {
+    (cdzMoreObs = new IntersectionObserver(
+      (entries) => {
+        entries.some((entry) => entry.isIntersecting) && (cdzAppendMore(), cdzFillViewport());
+      },
+      { root: e, rootMargin: `280px 0px` },
+    )),
+      cdzMoreObs.observe(n);
+  }
+}
+function cdzRestoreListScroll(e, t) {
+  if (!e || j !== `cdz` || kn === `auto` || kn === `progress`) return;
+  for (let n = 0; n < 40 && t > 0 && cdzShown < cdzVisible().length && e.scrollHeight < t + e.clientHeight + 40; n += 1)
+    cdzAppendMore();
 }
 function cdzSearchHtml() {
   return `<div class="cdz-search"><span class="cdz-search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></svg></span><input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" data-cdz-search value="${G(cdzQ)}" placeholder="${G(i(`cdz.search`))}" aria-label="${G(i(`cdz.search`))}">${cdzQ ? `<button type="button" class="cdz-search-x" data-cdz-clear aria-label="${G(i(`cdz.clear`))}">×</button>` : ``}</div>`;
@@ -2533,11 +2707,13 @@ async function cdzLoadJobs(e = !1) {
   xvChanged || !e ? cdzRefreshJobsUi() : cdzPatchFilterBadge();
 }
 function nr() {
-  let e = `<header class="app-head"><h2>${i(`tab.cdz`)}</h2>${jn ? `<span class="demo-pill">${i(`demo`)}</span>` : ``}</header>
+  let e = `<header class="app-head"><h2>${i(`tab.cdz`)}</h2>${jn && cdzLoadSt === `ready` ? `<span class="demo-pill">${i(`demo`)}</span>` : ``}</header>
     ${$n(!0)}
     ${cdzFilterPills()}`;
   if (kn === `auto`) return `${e}${cdzAutoHtml()}`;
   if (kn === `progress`) return `${e}${cdzJobsHtml()}`;
+  if ((cdzLoadSt === `loading` || cdzLoadSt === `retry`) && !N.length)
+    return `${e}${cdzLoadHtml()}`;
   return `${e}${cdzSearchHtml()}
     <div class="list">${cdzListHtml()}</div>`;
 }
@@ -3335,6 +3511,7 @@ function q() {
     yr(!1),
     xr(),
     br(),
+    cdzRestoreListScroll(e.querySelector(`.page[data-page="${j}"]`), n),
     e.querySelector(`.page[data-page="${j}"]`) && (e.querySelector(`.page[data-page="${j}"]`).scrollTop = n),
     e.querySelector(`.cdz-sheet-body`) && (e.querySelector(`.cdz-sheet-body`).scrollTop = xvCdzBody),
     e.querySelector(`.cdz-job-qs`) && (e.querySelector(`.cdz-job-qs`).scrollTop = xvJobQs),
@@ -3374,6 +3551,9 @@ function xr() {
       ?.addEventListener(`click`, () => {
         (cdzQ = ``), q(), W()?.querySelector(`[data-cdz-search]`)?.focus();
       }),
+    W()
+      ?.querySelector(`[data-cdz-reload]`)
+      ?.addEventListener(`click`, () => cdzLoadList(!0)),
     W()
       ?.querySelector(`[data-auto-retry]`)
       ?.addEventListener(`click`, () => cdzLoadAuto()),
@@ -3522,7 +3702,7 @@ function xr() {
             Nt(t).then(async (e) => {
               if (!e) return;
               let [t, n, r] = await Promise.all([Pt(), wt(), Tt()]);
-              t && (I = t), n.demo || ((N = n.items), (jn = !1)), r.demo || (M = r.items), q();
+              t && (I = t), n.demo || ((N = n.items), (jn = !1), (cdzLoadSt = `ready`)), r.demo || (M = r.items), q();
             });
         });
       }),
@@ -3543,6 +3723,8 @@ function xr() {
         });
       }),
     cdzBindJobToggles(),
+    cdzBindRows(),
+    cdzBindListMore(),
     W()
       ?.querySelector(`[data-admin-users]`)
       ?.addEventListener(`click`, () => {
@@ -3683,15 +3865,7 @@ function xr() {
       ?.addEventListener(`change`, (e) => {
         (P = { ...P, notify: e.currentTarget.checked }), wr();
       }),
-    W()
-      ?.querySelectorAll(`[data-cdz]`)
-      .forEach((e) => {
-        e.addEventListener(`click`, () => {
-          let t = N.find((t) => String(t.id) === String(e.dataset.cdz || ``));
-          if (!t) return;
-          cdzStopSolve(), (K = cdzBlank(t)), q();
-        });
-      }),
+    cdzBindRows(),
     W()
       ?.querySelector(`[data-cdz-solve]`)
       ?.addEventListener(`click`, () => {
@@ -4001,10 +4175,11 @@ function Ar(e) {
     t.get(`subject`) && (An = t.get(`subject`));
   let r = ut(),
     i = dt();
-  (N = r ?? Re()),
+  (N = r ?? []),
     (M = i ?? Le()),
     (I = xvBoost(e && e.user_id ? e : Ct() || xvOfflineProfile())),
-    (jn = r === null && i === null);
+    (jn = r === null && i === null),
+    (cdzLoadSt = r ? `ready` : `idle`);
   let a = 0,
     xvOff = !1,
     xvBusy = !1,
@@ -4053,10 +4228,10 @@ function Ar(e) {
     window.addEventListener(`xvigay-telegram`, l),
     window.addEventListener(`focus`, l),
     document.addEventListener(`visibilitychange`, () => {
-      document.visibilityState === `visible` && ((xvTries = 0), l(), cdzLoadJobs(!0));
+      document.visibilityState === `visible` && ((xvTries = 0), l(), cdzLoadJobs(!0), cdzLoadSt !== `ready` && cdzLoadSt !== `loading` && cdzLoadList(!0));
     }),
     window.addEventListener(`online`, () => {
-      (Je = ``), (xvTries = 0), l();
+      (Je = ``), (xvTries = 0), l(), cdzLoadSt !== `ready` && cdzLoadSt !== `loading` && cdzLoadList(!0);
     }),
     s(() => {
       Er(), q();
@@ -4075,10 +4250,11 @@ function Ar(e) {
     kr(),
     xvBindScrollGuard(),
     cdzLoadJobs(),
-    Promise.all([wt(), Tt()]).then(([e, t]) => {
-      (e.demo && t.demo) ||
+    cdzLoadList(),
+    Tt().then((t) => {
+      t.demo ||
         xvWhenIdle(() => {
-          (N = e.demo ? N : e.items), (M = t.demo ? M : t.items), (jn = !1), q();
+          (M = t.items), q();
         });
     });
 }
