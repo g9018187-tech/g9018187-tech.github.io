@@ -736,6 +736,7 @@ function xvAllowedApiUrl(e) {
     if (r === `localhost` || r === `127.0.0.1`) return n.protocol === `http:` || n.protocol === `https:`;
     if (n.protocol !== `https:`) return !1;
     return (
+      r === `168-113-158-129.sslip.io` ||
       r.endsWith(`.trycloudflare.com`) ||
       r.endsWith(`.free.pinggy.net`) ||
       r.endsWith(`.pinggy-free.link`) ||
@@ -790,7 +791,7 @@ function xe() {
   }
 }
 function Se() {
-  let e = [ve(), xe(), ye()],
+  let e = [ve(), xe(), ye(), xvNormalizeApiUrl(`https://168-113-158-129.sslip.io`)],
     t = new Set(),
     n = [];
   for (let r of e) r && !t.has(r) && (t.add(r), n.push(r));
