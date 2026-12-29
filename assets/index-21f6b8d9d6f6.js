@@ -54,6 +54,9 @@ var e = {
       "filter.auto": `Авторешение`,
       "cdz.search": `Поиск ЦДЗ`,
       "cdz.notFound": `Ничего не найдено`,
+      "cdz.loading": `Загружаю ЦДЗ…`,
+      "cdz.retry": `Не удалось загрузить ЦДЗ. Пробую ещё раз.`,
+      "cdz.retryBtn": `Повторить`,
       demo: `Демо-данные`,
       "status.open": `К сроку`,
       "status.overdue": `Просрочено`,
@@ -269,6 +272,9 @@ var e = {
       "filter.auto": `Auto-solve`,
       "cdz.search": `Search tasks`,
       "cdz.notFound": `Nothing found`,
+      "cdz.loading": `Loading tasks…`,
+      "cdz.retry": `Could not load tasks. Trying again.`,
+      "cdz.retryBtn": `Retry`,
       demo: `Demo data`,
       "status.open": `Due`,
       "status.overdue": `Overdue`,
@@ -1285,7 +1291,7 @@ function lt(e, t) {
 }
 function ut() {
   let e = ct(at);
-  return Array.isArray(e) ? e : null;
+  return Array.isArray(e) ? cdzDedupe(e) : null;
 }
 function dt() {
   let e = ct(ot);
@@ -1410,13 +1416,31 @@ function Ct() {
     referral: i?.referral,
   };
 }
+function cdzDedupe(e) {
+  let t = new Set(),
+    n = [];
+  for (let r of e || []) {
+    if (!r || typeof r != `object`) continue;
+    let e = r.id == null || r.id === `` ? `` : String(r.id);
+    if (e) {
+      if (t.has(e)) continue;
+      t.add(e);
+    }
+    n.push(r);
+  }
+  return n;
+}
+function cdzItemsOf(e) {
+  let t = Array.isArray(e?.items) ? e.items : Array.isArray(e?.cdz) ? e.cdz : [];
+  return cdzDedupe(t);
+}
 async function wt() {
   try {
-    let e = await y(`/api/cdz?scope=all`),
-      t = e.items;
-    return e.demo || lt(at, t), { items: t, demo: !!e.demo };
+    let e = await y(`/api/cdz`, 12e3),
+      t = cdzItemsOf(e);
+    return e.demo || lt(at, t), { items: t, demo: !!e.demo, partial: !!e.partial };
   } catch {
-    return { items: Re(), demo: !0 };
+    return { items: [], demo: !0 };
   }
 }
 async function Tt() {
@@ -1918,6 +1942,10 @@ var j = `cdz`,
   cdzListSig = ``,
   cdzListMonth = ``,
   cdzMoreObs = null,
+  cdzLoadSt = `idle`,
+  cdzLoadTries = 0,
+  cdzLoadTimer = 0,
+  cdzLoadGen = 0,
   cdzAuto = null,
   cdzAutoSt = `idle`,
   cdzAutoMsg = ``,
@@ -2144,7 +2172,13 @@ function cdzRow(e) {
         </div>
       </button>`;
 }
+function cdzLoadHtml() {
+  if (cdzLoadSt === `retry` && !N.length)
+    return `<div class="cdz-auto-card"><p class="muted">${i(`cdz.retry`)}</p><button type="button" class="btn btn-secondary" data-cdz-reload><span class="btn-label">${i(`cdz.retryBtn`)}</span></button></div>`;
+  return `<div class="cdz-load" role="status" aria-live="polite"><p class="muted">${i(`cdz.loading`)}</p><div class="cdz-res-skel-card"></div><div class="cdz-res-skel-card"></div><div class="cdz-res-skel-card"></div></div>`;
+}
 function cdzListHtml() {
+  if ((cdzLoadSt === `loading` || cdzLoadSt === `retry`) && !N.length) return cdzLoadHtml();
   cdzSyncShown();
   let e = cdzVisible(),
     t = e.slice(0, cdzShown),
@@ -2153,6 +2187,22 @@ function cdzListHtml() {
   cdzListMonth = n.month;
   let a = n.html || `<p class="muted">${r}</p>`;
   return e.length > t.length ? `${a}<div class="cdz-more" data-cdz-more aria-hidden="true"></div>` : a;
+}
+async function cdzLoadList(e = !1) {
+  if (cdzLoadSt === `loading` && !e) return;
+  let t = ++cdzLoadGen;
+  (cdzLoadSt = `loading`), j === `cdz` && !N.length && xvWhenIdle(() => q());
+  let n = await wt();
+  if (t !== cdzLoadGen) return;
+  if (!n.demo) {
+    (N = n.items), (jn = !1), (cdzLoadSt = `ready`), (cdzLoadTries = 0), window.clearTimeout(cdzLoadTimer);
+  } else {
+    (cdzLoadTries += 1),
+      (cdzLoadSt = N.length ? `ready` : `retry`),
+      window.clearTimeout(cdzLoadTimer),
+      (cdzLoadTimer = window.setTimeout(() => cdzLoadList(!0), Math.min(3e4, 6e3 + cdzLoadTries * 3e3)));
+  }
+  xvWhenIdle(() => q());
 }
 function cdzBindRows(e) {
   (e || W())
@@ -2657,11 +2707,13 @@ async function cdzLoadJobs(e = !1) {
   xvChanged || !e ? cdzRefreshJobsUi() : cdzPatchFilterBadge();
 }
 function nr() {
-  let e = `<header class="app-head"><h2>${i(`tab.cdz`)}</h2>${jn ? `<span class="demo-pill">${i(`demo`)}</span>` : ``}</header>
+  let e = `<header class="app-head"><h2>${i(`tab.cdz`)}</h2>${jn && cdzLoadSt === `ready` ? `<span class="demo-pill">${i(`demo`)}</span>` : ``}</header>
     ${$n(!0)}
     ${cdzFilterPills()}`;
   if (kn === `auto`) return `${e}${cdzAutoHtml()}`;
   if (kn === `progress`) return `${e}${cdzJobsHtml()}`;
+  if ((cdzLoadSt === `loading` || cdzLoadSt === `retry`) && !N.length)
+    return `${e}${cdzLoadHtml()}`;
   return `${e}${cdzSearchHtml()}
     <div class="list">${cdzListHtml()}</div>`;
 }
@@ -3500,6 +3552,9 @@ function xr() {
         (cdzQ = ``), q(), W()?.querySelector(`[data-cdz-search]`)?.focus();
       }),
     W()
+      ?.querySelector(`[data-cdz-reload]`)
+      ?.addEventListener(`click`, () => cdzLoadList(!0)),
+    W()
       ?.querySelector(`[data-auto-retry]`)
       ?.addEventListener(`click`, () => cdzLoadAuto()),
     W()
@@ -3647,7 +3702,7 @@ function xr() {
             Nt(t).then(async (e) => {
               if (!e) return;
               let [t, n, r] = await Promise.all([Pt(), wt(), Tt()]);
-              t && (I = t), n.demo || ((N = n.items), (jn = !1)), r.demo || (M = r.items), q();
+              t && (I = t), n.demo || ((N = n.items), (jn = !1), (cdzLoadSt = `ready`)), r.demo || (M = r.items), q();
             });
         });
       }),
@@ -4120,10 +4175,11 @@ function Ar(e) {
     t.get(`subject`) && (An = t.get(`subject`));
   let r = ut(),
     i = dt();
-  (N = r ?? Re()),
+  (N = r ?? []),
     (M = i ?? Le()),
     (I = xvBoost(e && e.user_id ? e : Ct() || xvOfflineProfile())),
-    (jn = r === null && i === null);
+    (jn = r === null && i === null),
+    (cdzLoadSt = r ? `ready` : `idle`);
   let a = 0,
     xvOff = !1,
     xvBusy = !1,
@@ -4172,10 +4228,10 @@ function Ar(e) {
     window.addEventListener(`xvigay-telegram`, l),
     window.addEventListener(`focus`, l),
     document.addEventListener(`visibilitychange`, () => {
-      document.visibilityState === `visible` && ((xvTries = 0), l(), cdzLoadJobs(!0));
+      document.visibilityState === `visible` && ((xvTries = 0), l(), cdzLoadJobs(!0), cdzLoadSt !== `ready` && cdzLoadSt !== `loading` && cdzLoadList(!0));
     }),
     window.addEventListener(`online`, () => {
-      (Je = ``), (xvTries = 0), l();
+      (Je = ``), (xvTries = 0), l(), cdzLoadSt !== `ready` && cdzLoadSt !== `loading` && cdzLoadList(!0);
     }),
     s(() => {
       Er(), q();
@@ -4194,10 +4250,11 @@ function Ar(e) {
     kr(),
     xvBindScrollGuard(),
     cdzLoadJobs(),
-    Promise.all([wt(), Tt()]).then(([e, t]) => {
-      (e.demo && t.demo) ||
+    cdzLoadList(),
+    Tt().then((t) => {
+      t.demo ||
         xvWhenIdle(() => {
-          (N = e.demo ? N : e.items), (M = t.demo ? M : t.items), (jn = !1), q();
+          (M = t.items), q();
         });
     });
 }

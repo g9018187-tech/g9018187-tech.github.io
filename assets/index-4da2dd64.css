@@ -66,3 +66,5 @@
 .cdz-row{content-visibility:auto;contain-intrinsic-size:auto 68px}
 .cdz-month{letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 4px 6px;font-size:12px;font-weight:700}
 .cdz-more{height:1px;width:100%}
+.cdz-load{display:grid;gap:10px;padding:8px 0 4px}
+.cdz-load .cdz-res-skel-card{background:linear-gradient(90deg, color-mix(in srgb, var(--ink) 8%, transparent), color-mix(in srgb, var(--ink) 16%, transparent), color-mix(in srgb, var(--ink) 8%, transparent));background-size:200% 100%;animation:1.2s linear infinite cdz-skel}
