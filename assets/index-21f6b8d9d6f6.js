@@ -4688,7 +4688,7 @@ function oi() {
       if (o) return;
       (o = !0), Vr(), Zr(), Ar(t);
       let n = me(),
-        r = i || (!a && (n !== null || le() !== null || xvInTelegram()));
+        r = i || (!a && (n !== null || le() !== null || xvInTelegram() || !!He()));
       document.body.classList.add(`is-ready`),
         r ? ii() : ri(),
         ni(),
