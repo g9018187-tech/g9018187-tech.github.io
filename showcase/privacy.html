@@ -77,7 +77,7 @@
 <footer class="site-footer">
   <div class="footer-brand">
     <span>© 2026 Xvigay — Помощник в МЭШ</span>
-    <span class="footer-tariffs">Тарифы: Лайт — от 199 ₽ · Про — от 299 ₽ · оплата через СБП</span>
+    <span class="footer-tariffs">Тарифы: Лайт — от 79 ₽ · Про — от 119 ₽ (скидка 60% до 14.02) · оплата через СБП</span>
   </div>
   <nav class="footer-links" aria-label="Документы и поддержка">
     <a class="footer-btn" href="./privacy.html">Политика конфиденциальности</a>
@@ -87,6 +87,19 @@
   <p class="footer-code">Код проверки: mekbuda</p>
 </footer>
 
+<script>
+(function () {
+  function updateLegalPrices() {
+    var now = Date.now();
+    if (now >= Date.parse("2026-12-31T00:00:00+03:00") && now < Date.parse("2027-02-15T00:00:00+03:00")) return;
+    var footer = document.querySelector(".footer-tariffs");
+    if (footer) footer.textContent = "Тарифы: Лайт — от 199 ₽ · Про — от 299 ₽ · оплата через СБП";
+  }
+  updateLegalPrices();
+  setInterval(updateLegalPrices, 30000);
+  document.addEventListener("visibilitychange", updateLegalPrices);
+})();
+</script>
 <script src="./legal.js" defer></script>
 </body>
 </html>

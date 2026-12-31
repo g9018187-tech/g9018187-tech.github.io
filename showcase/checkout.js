@@ -23,12 +23,64 @@
 
   const state = { plan: "lite", months: 1, lastFocus: null };
 
+  let serverPricing = null;
+  let pricingLoading = false;
+  const regularNote = "Актуальные цены: Лайт — 199 ₽ / 1 мес, 525 ₽ / 3 мес, 1050 ₽ / 6 мес, 2100 ₽ / 12 мес. Про — 299 ₽ / 1 мес, 735 ₽ / 3 мес, 1470 ₽ / 6 мес, 2940 ₽ / 12 мес. Оплата через СБП.";
+
+  function promoActive() {
+    const now = Date.now();
+    return now >= Date.parse("2026-12-31T00:00:00+03:00") && now < Date.parse("2027-02-15T00:00:00+03:00");
+  }
+
   function formatPrice(value) {
     return value + " ₽";
   }
 
+  function serverItem(plan, months) {
+    if (!serverPricing || serverPricing.promo.active !== promoActive()) return null;
+    return serverPricing.tiers?.[plan === "lite" ? "light" : plan]?.periods?.[String(months)] || null;
+  }
+
+  function regularPrice(plan, months) {
+    const item = serverItem(plan, months);
+    return item && Number.isFinite(item.old_rub) ? item.old_rub : PLANS[plan].prices[months];
+  }
+
   function planPrice(plan, months) {
-    return PLANS[plan].prices[months];
+    const item = serverItem(plan, months);
+    if (item && Number.isFinite(item.rub)) return item.rub;
+    const regular = PLANS[plan].prices[months];
+    return promoActive() ? Math.floor(regular * 40 / 100) : regular;
+  }
+
+  function priceHtml(old, current, currency, oldStyle) {
+    const suffix = " " + (currency || "₽");
+    return promoActive()
+      ? '<s style="opacity:.6;margin-right:5px;' + (oldStyle || "") + '">' + old + suffix + '</s>' + current + suffix
+      : current + suffix;
+  }
+
+  function paintPricingTexts() {
+    const active = promoActive();
+    document.querySelectorAll("[data-xv-promo]").forEach((el) => { el.hidden = !active; });
+    const footer = document.querySelector(".footer-tariffs");
+    if (footer) {
+      footer.textContent = "Тарифы: Лайт — от " + planPrice("lite", 1) + " ₽ · Про — от " +
+        planPrice("pro", 1) + " ₽" + (active ? " (скидка 60% до 14.02)" : "") + " · оплата через СБП";
+    }
+    const noteNode = document.querySelector(".tariff-note");
+    if (noteNode) {
+      if (!active) {
+        noteNode.textContent = regularNote;
+      } else {
+        const parts = ["lite", "pro"].map((plan) =>
+          PLANS[plan].name + " — " + [1, 3, 6, 12].map((months) =>
+            priceHtml(regularPrice(plan, months), planPrice(plan, months)) + " / " + months + " мес"
+          ).join(", ") + "."
+        );
+        noteNode.innerHTML = "Актуальные цены (скидка 60% до 14 февраля 2027): " + parts.join(" ") + " Оплата через СБП.";
+      }
+    }
   }
 
   function setPeriodButtons(root, months) {
@@ -46,8 +98,20 @@
     const price = planPrice(plan, months);
     const priceNode = card.querySelector("[data-plan-price]");
     const periodNode = card.querySelector("[data-plan-period]");
-    if (priceNode) priceNode.textContent = formatPrice(price);
+    if (priceNode) priceNode.innerHTML = priceHtml(regularPrice(plan, months), price, "₽", "font-size:.38em;font-weight:400;white-space:nowrap;");
     if (periodNode) periodNode.textContent = PERIOD_SHORT[months];
+    card.querySelectorAll(".period-picks [data-months]").forEach((btn) => {
+      const m = +btn.dataset.months;
+      const label = btn.querySelector("b");
+      if (label) label.innerHTML = priceHtml(regularPrice(plan, m), planPrice(plan, m), "₽", "font-size:.8em;");
+    });
+    const starsNode = card.querySelector(".stars");
+    if (starsNode) {
+      const item = serverItem(plan, 1);
+      const oldStars = item && Number.isFinite(item.old_stars) ? item.old_stars : (plan === "lite" ? 120 : 168);
+      const stars = item && Number.isFinite(item.stars) ? item.stars : (promoActive() ? Math.floor(oldStars * 40 / 100) : oldStars);
+      starsNode.innerHTML = "или " + priceHtml(oldStars, stars, "⭐") + " в месяц";
+    }
     setPeriodButtons(card.querySelector(".period-picks"), months);
   }
 
@@ -56,13 +120,13 @@
     const price = planPrice(state.plan, state.months);
     if (planEl) planEl.textContent = plan.name;
     if (periodEl) periodEl.textContent = PERIOD_LABEL[state.months];
-    if (priceEl) priceEl.textContent = formatPrice(price);
+    if (priceEl) priceEl.innerHTML = priceHtml(regularPrice(state.plan, state.months), price);
     if (payBtn) payBtn.textContent = "Оплатить через СБП — " + formatPrice(price);
     if (modalPeriods) {
       modalPeriods.querySelectorAll("[data-months]").forEach((btn) => {
         const months = +btn.dataset.months;
         const label = btn.querySelector("b");
-        if (label) label.textContent = formatPrice(planPrice(state.plan, months));
+        if (label) label.innerHTML = priceHtml(regularPrice(state.plan, months), planPrice(state.plan, months), "₽", "font-size:.8em;");
       });
       setPeriodButtons(modalPeriods, state.months);
     }
@@ -177,4 +241,52 @@
   if (emailEl) {
     emailEl.addEventListener("input", hideStub);
   }
+
+  function repaintPricing() {
+    cards.forEach(paintCard);
+    paintModal();
+    paintPricingTexts();
+  }
+
+  function loadPricing() {
+    if (pricingLoading) return;
+    pricingLoading = true;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 5000);
+    fetch("https://168-113-158-129.sslip.io/api/prices", { cache: "no-store", signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
+      })
+      .then((data) => {
+        if (data && data.promo && typeof data.promo.active === "boolean" && data.tiers) {
+          serverPricing = data;
+          repaintPricing();
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        window.clearTimeout(timer);
+        pricingLoading = false;
+      });
+  }
+
+  let lastPricingState = promoActive();
+  repaintPricing();
+  loadPricing();
+  function checkPricingTime() {
+    const active = promoActive();
+    if (active !== lastPricingState || (serverPricing && serverPricing.promo.active !== active)) {
+      lastPricingState = active;
+      repaintPricing();
+      loadPricing();
+    }
+  }
+  window.setInterval(checkPricingTime, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      checkPricingTime();
+      loadPricing();
+    }
+  });
 })();
