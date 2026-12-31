@@ -207,11 +207,71 @@
     el.addEventListener("click", closeCheckout);
   });
 
+  function showCheckoutNotice(text, isError) {
+    if (!stubEl) return;
+    stubEl.textContent = text;
+    stubEl.style.color = isError ? "#ff8a8a" : "";
+    stubEl.hidden = false;
+    stubEl.focus?.();
+  }
+
+  let payPending = false;
   if (payBtn) {
-    payBtn.addEventListener("click", () => {
-      if (stubEl) {
-        stubEl.hidden = false;
-        stubEl.focus?.();
+    payBtn.addEventListener("click", async () => {
+      if (payPending) return;
+      const email = emailEl ? emailEl.value.trim() : "";
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) {
+        showCheckoutNotice("Укажите корректный email для получения чека и создания платежа.", true);
+        emailEl?.focus?.();
+        return;
+      }
+      let token = "";
+      try {
+        token = localStorage.getItem("xvigay_web_token") || "";
+      } catch {}
+      if (!token) {
+        showCheckoutNotice(
+          "Чтобы оплатить на сайте, сначала войдите в «Личный кабинет» (кнопка вверху страницы) или оформите подписку прямо в боте @Xvigay.",
+          false
+        );
+        return;
+      }
+      payPending = true;
+      const prevLabel = payBtn.textContent;
+      payBtn.disabled = true;
+      payBtn.textContent = "Создаём платёж…";
+      hideStub();
+      try {
+        const resp = await fetch("https://168-113-158-129.sslip.io/api/pay/platega", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token,
+          },
+          body: JSON.stringify({
+            tier: state.plan === "lite" ? "light" : state.plan,
+            months: state.months,
+            email,
+            return_url: window.location.href,
+            source: "site",
+          }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.status === 401) {
+          showCheckoutNotice("Сессия истекла — войдите заново в «Личный кабинет» и повторите оплату.", true);
+          return;
+        }
+        if (!resp.ok || !data.url) {
+          showCheckoutNotice(data.detail || "Не удалось создать платёж. Попробуйте позже или оплатите в боте @Xvigay.", true);
+          return;
+        }
+        window.location.href = data.url;
+      } catch {
+        showCheckoutNotice("Нет связи с сервером. Попробуйте ещё раз или оплатите в боте @Xvigay.", true);
+      } finally {
+        payPending = false;
+        payBtn.disabled = false;
+        payBtn.textContent = prevLabel;
       }
     });
   }

@@ -4617,7 +4617,7 @@ function $() {
   }
   n && (n.disabled = c === null),
     r && (r.textContent = c === null ? i(`pay.stars`) : `${i(`pay.stars`)} · ${c}⭐`),
-    a && ((a.hidden = X !== `period`), (a.disabled = !0)),
+    a && ((a.hidden = X !== `period`), (a.disabled = !Hr || s === null)),
     o && (o.textContent = Hr && s !== null ? `${i(`pay.rub`)} · ${s}₽` : `${i(`pay.rub`)} · ${i(`pay.soon`)}`);
   let l = document.querySelector(`#next .btn-label`);
   l && (l.textContent = i(`next`));
@@ -4646,6 +4646,42 @@ function Zr() {
     document.querySelector(`#pay-stars`)?.addEventListener(`click`, () => {
       let e = Kr();
       e && Q && Wr(e.id, Q);
+    }),
+    document.querySelector("#pay-rub")?.addEventListener("click", async () => {
+      let e = Kr();
+      if (!e || !Q || !Hr) return;
+      let email = (window.prompt("Введите email для чека (оплата через СБП):", "") || "").trim();
+      if (!email) return;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) {
+        window.alert("Укажите корректный email, например name@mail.ru");
+        return;
+      }
+      let btn = document.querySelector("#pay-rub");
+      if (btn) btn.disabled = !0;
+      try {
+        let base = await it(6e3);
+        if (!base) throw Error("no-api");
+        let resp = await v(base + "/api/pay/platega", {
+          method: "POST",
+          headers: g(!0),
+          body: JSON.stringify({
+            tier: e.id,
+            months: Q,
+            email,
+            return_url: window.location.href,
+            source: "miniapp",
+          }),
+        }, 2e4);
+        let data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.url) throw Error(data.detail || ("HTTP " + resp.status));
+        let tg = window.Telegram?.WebApp;
+        if (tg?.openLink) tg.openLink(data.url);
+        else window.open(data.url, "_blank", "noopener");
+      } catch (err) {
+        window.alert(err?.message || "Не удалось создать платёж через СБП");
+      } finally {
+        if (btn) btn.disabled = !Hr;
+      }
     }),
     document.querySelector(`#trial`)?.addEventListener(`click`, () => {
       Gr();
