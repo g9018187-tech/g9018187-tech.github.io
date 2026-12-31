@@ -1926,8 +1926,61 @@ function Tn(e, t) {
 function En(e, t) {
   return t <= 1 ? e : Math.round(e * t * 0.7);
 }
-function Dn(e, t) {
+var xvPricing = null;
+var xvPricingLoading = false;
+var xvPricingReady = false;
+var xvPricingLastState = null;
+function xvPromo() {
+  let now = Date.now();
+  return now >= Date.parse("2026-12-31T00:00:00+03:00") && now < Date.parse("2027-02-15T00:00:00+03:00");
+}
+function xvRegularRub(e, t) {
   return t <= 1 ? e.monthly : Tn(e.termBase, t);
+}
+function xvPromoPrice(value) {
+  return xvPromo() ? Math.floor((value * 40) / 100) : value;
+}
+function xvApiPrice(e, t, field) {
+  if (!xvPricing || xvPricing.promo.active !== xvPromo()) return null;
+  let item = xvPricing.tiers?.[e.id]?.periods?.[String(t)];
+  return item && Number.isFinite(item[field]) ? item[field] : null;
+}
+function Dn(e, t) {
+  return xvApiPrice(e, t, "rub") ?? xvPromoPrice(xvRegularRub(e, t));
+}
+function xvStars(e, t) {
+  return xvApiPrice(e, t, "stars") ?? xvPromoPrice(En(e.stars, t));
+}
+function xvPriceHtml(e, t) {
+  let price = Dn(e, t);
+  let old = xvApiPrice(e, t, "old_rub") ?? xvRegularRub(e, t);
+  return xvPromo() ? '<s style="opacity:.6;font-size:.85em">' + old + " ₽</s> " + price + " ₽" : price + " ₽";
+}
+function xvLoadPricing() {
+  if (xvPricingLoading) return;
+  xvPricingLoading = true;
+  y("/api/prices")
+    .then((data) => {
+      if (data && data.promo && typeof data.promo.active === "boolean" && data.tiers) {
+        xvPricing = data;
+        if (xvPricingReady) $();
+        xvUpdateLoginPrices();
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      xvPricingLoading = false;
+    });
+}
+function xvUpdateLoginPrices() {
+  bn.forEach((e) => {
+    document.querySelectorAll('[data-xv-price-tier="' + e.id + '"]').forEach((el) => {
+      el.innerHTML = e.title + " — " + xvPriceHtml(e, 1) + " в месяц";
+    });
+  });
+  document.querySelectorAll("[data-xv-login-promo]").forEach((el) => {
+    el.hidden = !xvPromo();
+  });
 }
 function On(e, t) {
   return t <= 1 ? e.monthly : wn(e.termBase, t);
@@ -4306,8 +4359,9 @@ function Pr(e) {
         <h2>Что такое Xvigay</h2>
         <p>Помощник по дневнику МЭШ: оценки, расписание, домашние задания и тренажёр ЦДЗ.</p>
         <h2>Тарифы</h2>
-        <article><b>Лайт — 199 ₽ в месяц</b><p>Решение ЦДЗ, домашнее задание на завтра и один аккаунт МЭШ.</p></article>
-        <article><b>Про — 299 ₽ в месяц</b><p>Всё из тарифа Лайт, до 3 аккаунтов МЭШ, автоматическое решение ЦДЗ и Нейронка — помощник по учёбе.</p></article>
+        <p data-xv-login-promo ${xvPromo() ? "" : "hidden"}>🔥 Скидка 60% до 14 февраля</p>
+        <article><b data-xv-price-tier="light">Лайт — ${xvPriceHtml(bn[0], 1)} в месяц</b><p>Решение ЦДЗ, домашнее задание на завтра и один аккаунт МЭШ.</p></article>
+        <article><b data-xv-price-tier="pro">Про — ${xvPriceHtml(bn[1], 1)} в месяц</b><p>Всё из тарифа Лайт, до 3 аккаунтов МЭШ, автоматическое решение ЦДЗ и Нейронка — помощник по учёбе.</p></article>
         <details><summary>Оферта</summary><p>Оплачивая подписку, вы получаете доступ к функциям выбранного тарифа на оплаченный срок. Цифровая услуга оказывается в боте и на этом сайте. Если доступ не открылся после оплаты, напишите в поддержку — разберём платёж и вернём средства, если услуга не была оказана.</p></details>
         <details><summary>Политика конфиденциальности</summary><p>Мы храним Telegram id, имя, ник, сведения о подписке и токен дневника МЭШ, который вы сами подключаете. Эти данные нужны, чтобы показать задания и подписку. Мы не продаём их третьим лицам. Чтобы удалить данные, напишите в поддержку.</p></details>
         <p class="web-login-support">Поддержка: <a href="https://t.me/Xvigay">@Xvigay</a> в Telegram</p>
@@ -4473,14 +4527,25 @@ function Yr() {
         u = r.querySelector(`.amount`),
         d = r.querySelector(`.meta`);
       c && (c.textContent = i(`period.${n.months}`)), l && (l.textContent = n.months === 12 ? i(`period.note.12`) : ``);
-      let f = En(t.stars, n.months);
-      if ((u && (u.textContent = `${a}₽`), d)) {
-        if (s) {
-          let e = document.createElement(`span`);
-          (e.className = `strike`), (e.textContent = `${o}₽`), d.append(e);
+      let f = xvStars(t, n.months);
+      let xvOldStars = xvApiPrice(t, n.months, "old_stars") ?? En(t.stars, n.months);
+      if (u) {
+        if (xvPromo()) {
+          let old = xvApiPrice(t, n.months, "old_rub") ?? xvRegularRub(t, n.months);
+          u.innerHTML = '<s style="opacity:.6;font-size:.65em;margin-right:6px;font-weight:400">' + old + "₽</s>" + a + "₽";
+        } else u.textContent = a + "₽";
+      }
+      if (d) {
+        if (s && !xvPromo()) {
+          let e = document.createElement("span");
+          (e.className = "strike"), (e.textContent = o + "₽"), d.append(e);
         }
-        let e = document.createElement(`span`);
-        (e.className = `star-price`), (e.textContent = `${f}⭐`);
+        let e = document.createElement("span");
+        (e.className = "star-price");
+        if (xvPromo()) {
+          let oldStars = xvOldStars;
+          e.innerHTML = '<s style="opacity:.6;margin-right:4px">' + oldStars + "⭐</s>" + f + "⭐";
+        } else e.textContent = f + "⭐";
         let t = document.createElement(`span`);
         (t.className = `badge cheaper`), (t.textContent = i(`pay.cheaper`)), d.append(e, t);
       }
@@ -4537,7 +4602,19 @@ function $() {
     a = document.querySelector(`#pay-rub`),
     o = document.querySelector(`#pay-rub-label`),
     s = e && Q ? Dn(e, Q) : null,
-    c = e && Q ? En(e.stars, Q) : null;
+    c = e && Q ? xvStars(e, Q) : null;
+  let xvGrid = document.querySelector("#period-grid");
+  if (xvGrid?.parentNode) {
+    let banner = document.querySelector("#xv-promo-banner");
+    if (!banner) {
+      banner = document.createElement("p");
+      banner.id = "xv-promo-banner";
+      banner.style.cssText = "margin:0 0 12px;color:#ef4444;font-weight:700";
+      xvGrid.parentNode.insertBefore(banner, xvGrid);
+    }
+    banner.hidden = !xvPromo();
+    banner.textContent = xvPromo() ? (document.documentElement.lang === "en" ? "🔥 60% off until February 14" : "🔥 Скидка 60% до 14 февраля") : "";
+  }
   n && (n.disabled = c === null),
     r && (r.textContent = c === null ? i(`pay.stars`) : `${i(`pay.stars`)} · ${c}⭐`),
     a && ((a.hidden = X !== `period`), (a.disabled = !0)),
@@ -4552,6 +4629,7 @@ function $() {
   f && (f.textContent = i(`free`));
 }
 function Zr() {
+  xvPricingReady = true;
   Jr();
   let e = new URLSearchParams(location.search),
     t = e.get(`tier`);
@@ -4807,4 +4885,22 @@ function oi() {
               : `Электронный дневник<br /><span>собран заранее.</span>`);
     });
 }
+xvPricingLastState = xvPromo();
+xvLoadPricing();
+window.setInterval(() => {
+  let active = xvPromo();
+  if (active !== xvPricingLastState || (xvPricing && xvPricing.promo.active !== active)) {
+    xvPricingLastState = active;
+    if (xvPricingReady) $();
+    xvUpdateLoginPrices();
+    xvLoadPricing();
+  }
+}, 30000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    if (xvPricingReady) $();
+    xvUpdateLoginPrices();
+    xvLoadPricing();
+  }
+});
 oi();
