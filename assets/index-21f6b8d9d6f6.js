@@ -46,6 +46,7 @@ var e = {
       "slide.set.title": `Вход и оформление`,
       "slide.set.text": `МЭШ, язык, тема и цвет кнопки.`,
       "tab.cdz": `ЦДЗ`,
+      "tab.raffle": `Розыгрыш`,
       "tab.hw": `ДЗ`,
       "tab.ai": `Нейронка`,
       "tab.set": `Настройки`,
@@ -264,6 +265,7 @@ var e = {
       "slide.set.title": `Sign-in and look`,
       "slide.set.text": `MESH, language, theme, and button color.`,
       "tab.cdz": `Tasks`,
+      "tab.raffle": `Raffle`,
       "tab.hw": `HW`,
       "tab.ai": `AI`,
       "tab.set": `Settings`,
@@ -1613,7 +1615,7 @@ async function Bt(e, t, n = ``, r = !1, i = !1, a = !1) {
     return { ok: !1, offline: !0 };
   }
 }
-var Vt = [`cdz`, `hw`, `ai`, `set`];
+var Vt = [`cdz`, `hw`, `ai`, `raffle`, `set`];
 function Ht() {
   return Vt.filter((e) => e !== `hw` && e !== `ai`);
 }
@@ -2072,9 +2074,101 @@ function Xn(e) {
 function Zn() {
   return xvDates().tomorrowDate;
 }
+
+var rfData = null,
+  rfSt = `idle`,
+  rfErr = ``,
+  rfGen = 0;
+function rfWords(e) {
+  let t = Math.abs(Number(e) || 0);
+  return t % 10 === 1 && t % 100 !== 11 ? `билет` : t % 10 >= 2 && t % 10 <= 4 && (t % 100 < 12 || t % 100 > 14) ? `билета` : `билетов`;
+}
+function rfColor(e) {
+  let t = [`#e0314b`, `#c92a42`, `#b83280`, `#d9480f`, `#9c36b5`, `#3b5bdb`, `#0c8599`, `#2b8a3e`];
+  return t[Math.abs(Number(e) || 0) % t.length];
+}
+function rfInitial(e) {
+  let t = String(e.name || e.username || `?`).replace(/^@/, ``).trim();
+  return (t[0] || `?`).toUpperCase();
+}
+async function rfLoad(e = !1) {
+  if (rfSt === `loading` && !e) return;
+  let t = ++rfGen;
+  (rfSt = `loading`), (rfErr = ``), j === `raffle` && q();
+  try {
+    let n = await y(`/api/raffle/leaderboard`, 8e3);
+    if (t !== rfGen) return;
+    (rfData = n), (rfSt = `ready`);
+  } catch (n) {
+    if (t !== rfGen) return;
+    (rfSt = `error`), (rfErr = String(n?.message || `error`));
+  }
+  xvWhenIdle(() => q());
+}
+function rfRender() {
+  let e = _() || ``,
+    t = rfData,
+    n = t?.rules || { referral: 3, lite: 4, pro: 8, days_divisor: 3 },
+    r = t?.me || null,
+    a = Array.isArray(t?.items) ? t.items : [],
+    o = !!t?.active,
+    s = `<div class="rf-head"><div><h2 class="rf-title">🏆 Розыгрыш</h2><p class="rf-sub">${
+      rfSt === `loading` && !t
+        ? `Загружаю таблицу…`
+        : o
+          ? `Идёт набор билетов`
+          : t?.ended_at
+            ? `Розыгрыш завершён`
+            : `Розыгрыш скоро начнётся`
+    }</p></div><button type="button" class="chip rf-refresh" data-rf-reload>↻ Обновить</button></div>`;
+  if (rfSt === `loading` && !t)
+    return `${s}<div class="rf-card rf-empty"><p>Загружаю таблицу лидеров…</p></div>`;
+  if (rfSt === `error` && !t)
+    return `${s}<div class="rf-card rf-empty"><p>Не удалось загрузить розыгрыш.</p><button type="button" class="chip" data-rf-reload>Повторить</button></div>`;
+  let c = `<div class="rf-stats">
+    <div class="rf-stat"><span>Участников</span><b>${Number(t?.total_participants || 0)}</b></div>
+    <div class="rf-stat"><span>Всего билетов</span><b>${Number(t?.total_tickets || 0)}</b></div>
+    <div class="rf-stat is-accent"><span>Твои билеты</span><b>${r?.excluded ? `—` : Number(r?.tickets || 0)}</b></div>
+  </div>`;
+  let l = `<div class="rf-rules">
+    <div class="rf-rule-title">Как получить билеты</div>
+    <div class="rf-rule-grid">
+      <div class="rf-rule"><b>+${n.referral}</b><span>за друга</span></div>
+      <div class="rf-rule"><b>+${n.lite}</b><span>подписка Лайт</span></div>
+      <div class="rf-rule"><b>+${n.pro}</b><span>подписка Про</span></div>
+    </div>
+    <p class="rf-rule-note">К каждой подписке добавляются дни ÷ ${n.days_divisor || 3} (1 мес → +10, 3 мес → +30 билетов).</p>
+  </div>`;
+  if (!o && a.length === 0)
+    return `${s}${c}<div class="rf-card rf-empty"><div class="rf-empty-ic">🏆</div><h3>Розыгрыш скоро начнётся</h3><p>Как только стартует дроп, здесь появятся участники, билеты и шансы на победу.</p></div>${l}`;
+  let u =
+    a.length === 0
+      ? `<div class="rf-card rf-empty"><div class="rf-empty-ic">🎟️</div><h3>Пока нет участников</h3><p>Пригласи друга или оформи подписку, чтобы занять первое место.</p></div>`
+      : `<div class="rf-list">${a
+          .map((t) => {
+            let n = t.rank === 1 ? `🥇` : t.rank === 2 ? `🥈` : t.rank === 3 ? `🥉` : String(t.rank),
+              r = e ? `${e}/api/raffle/avatar/${t.user_id}` : ``,
+              a = rfInitial(t),
+              o = rfColor(t.user_id),
+              s = Number(t.chance || 0).toFixed(1);
+            return `<div class="rf-row${t.is_me ? ` is-me` : ``}">
+              <span class="rf-rank">${n}</span>
+              <span class="rf-ava" style="background:${o}"><span>${G(a)}</span>${
+              r ? `<img src="${G(r)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ``
+            }</span>
+              <div class="rf-info">
+                <div class="rf-name">${G(t.display || t.name || `id ${t.user_id}`)}${t.is_me ? ` <span class="rf-you">ты</span>` : ``}</div>
+                <div class="rf-tickets">${Number(t.tickets || 0)} ${rfWords(t.tickets)}</div>
+              </div>
+              <div class="rf-chance"><b>${s}%</b><span>шанс</span></div>
+            </div>`;
+          })
+          .join(``)}</div>`;
+  return `${s}${c}${u}${l}`;
+}
 function Qn(e) {
   if (!U.includes(e)) return;
-  (j = e), (Mn = null), yr(!0), e === `cdz` && cdzLoadJobs();
+  (j = e), (Mn = null), yr(!0), e === `cdz` && cdzLoadJobs(), e === `raffle` && rfLoad();
 }
 function $n(e) {
   let t = I?.mesh.accounts || [],
@@ -3561,7 +3655,7 @@ function q() {
     xvKeep = xvS?.matches?.(`[data-cdz-search]`),
     xvPos = xvKeep ? xvS.selectionStart : null;
   e &&
-    ((e.innerHTML = `<div class="pages" id="pages">${U.map((e) => `<section class="page" data-page="${e}">${e === `cdz` ? nr() : e === `hw` ? rr() : e === `ai` ? or() : gr()}</section>`).join(``)}</div>${vr()}${_r()}`),
+    ((e.innerHTML = `<div class="pages" id="pages">${U.map((e) => `<section class="page" data-page="${e}">${e === `cdz` ? nr() : e === `hw` ? rr() : e === `ai` ? or() : e === `raffle` ? rfRender() : gr()}</section>`).join(``)}</div>${vr()}${_r()}`),
     yr(!1),
     xr(),
     br(),
@@ -3608,6 +3702,9 @@ function xr() {
     W()
       ?.querySelector(`[data-cdz-reload]`)
       ?.addEventListener(`click`, () => cdzLoadList(!0)),
+    W()
+      ?.querySelectorAll(`[data-rf-reload]`)
+      .forEach((e) => e.addEventListener(`click`, () => rfLoad(!0))),
     W()
       ?.querySelector(`[data-auto-retry]`)
       ?.addEventListener(`click`, () => cdzLoadAuto()),
@@ -4082,6 +4179,7 @@ var Tr = {
   cdz: `<svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M15 4v3h3M8 12h8M8 16h5"/></svg>`,
   hw: `<svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>`,
   ai: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M9 12h.01M15 12h.01"/></svg>`,
+  raffle: `<svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
   set: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>`,
 };
 function Er() {
@@ -4305,6 +4403,7 @@ function Ar(e) {
     xvBindScrollGuard(),
     cdzLoadJobs(),
     cdzLoadList(),
+    rfLoad(),
     Tt().then((t) => {
       t.demo ||
         xvWhenIdle(() => {
