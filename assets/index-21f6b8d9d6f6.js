@@ -778,6 +778,10 @@ function be(e) {
     try {
       localStorage.setItem(f, t);
     } catch {}
+    try {
+      if (new URL(t).hostname.toLowerCase().endsWith(`trycloudflare.com`))
+        localStorage.setItem(xvTunnelKey, t);
+    } catch {}
   }
 }
 function xe() {
@@ -792,12 +796,30 @@ function xe() {
     return ``;
   }
 }
-function Se() {
-  let e = [ve(), xe(), ye(), xvNormalizeApiUrl(`https://168-113-158-129.sslip.io`)],
-    t = new Set(),
-    n = [];
-  for (let r of e) r && !t.has(r) && (t.add(r), n.push(r));
-  return n;
+var xvBuiltinTunnel = `https://desired-remaining-isolated-atlanta.trycloudflare.com`,
+  xvTunnelKey = `xvigay.api.tunnel`;
+function xvSavedTunnel() {
+  try {
+    let e = xvNormalizeApiUrl(localStorage.getItem(xvTunnelKey) || ``);
+    return e && new URL(e).hostname.toLowerCase().endsWith(`trycloudflare.com`) ? e : ``;
+  } catch {
+    return ``;
+  }
+}
+function Se(e = ``) {
+  let t = [
+      ve(),
+      xe(),
+      ye(),
+      xvNormalizeApiUrl(`https://168-113-158-129.sslip.io`),
+      xvSavedTunnel(),
+      xvNormalizeApiUrl(xvBuiltinTunnel),
+    ],
+    skip = xvNormalizeApiUrl(e),
+    seen = new Set(),
+    out = [];
+  for (let r of t) r && r !== skip && !seen.has(r) && (seen.add(r), out.push(r));
+  return out;
 }
 function Ce() {
   let e = ve();
@@ -1252,16 +1274,34 @@ async function rt(e, t) {
     return !1;
   }
 }
-async function it(e = 6e3) {
+async function it(e = 6e3, skip = ``) {
+  if (Je && Je !== skip) return Je;
   return (
-    Je ||
     Ye ||
     ((Ye = (async () => {
-      let t = Se();
+      let t = Se(skip);
       if (!t.length) return tt(!1), ``;
-      let n = await Promise.all(t.map(async (t) => ((await rt(t, e)) ? t : ``))),
-        r = new Set(n.filter(Boolean)),
-        i = t.find((e) => r.has(e)) || ``;
+      let i = await new Promise((resolve) => {
+        let left = t.length,
+          done = !1;
+        for (let base of t)
+          rt(base, e)
+            .then((ok) => {
+              if (done) return;
+              if (ok) {
+                done = !0;
+                resolve(base);
+                return;
+              }
+              left -= 1;
+              if (left <= 0) resolve(``);
+            })
+            .catch(() => {
+              if (done) return;
+              left -= 1;
+              if (left <= 0) resolve(``);
+            });
+      });
       return i ? ((Je = i), be(i), tt(!0), i) : (_e(), tt(!1), ``);
     })().finally(() => {
       Ye = null;
@@ -1272,9 +1312,21 @@ async function it(e = 6e3) {
 async function y(e, t = 4e3) {
   let n = await it(Math.min(t, 6e3));
   if (!n) throw (tt(!1), Error(`no-api`));
-  let r = await v(`${n}${e}`, { headers: g() }, t);
-  if (!r.ok) throw Error(String(r.status));
-  return await r.json();
+  try {
+    let r = await v(`${n}${e}`, { headers: g() }, t);
+    if (!r.ok) throw Error(String(r.status));
+    return await r.json();
+  } catch (err) {
+    if (!nt(err)) throw err;
+    let failed = n;
+    if (Je === failed) Je = ``;
+    let next = await it(Math.min(t, 4e3), failed);
+    if (!next || next === failed) throw err;
+    let r = await v(`${next}${e}`, { headers: g() }, t);
+    if (!r.ok) throw Error(String(r.status));
+    be(next);
+    return await r.json();
+  }
 }
 var at = `xvigay.cdz`,
   ot = `xvigay.hw`,
@@ -2383,7 +2435,30 @@ async function rfLoad(e = !1) {
   let t = ++rfGen;
   (rfSt = `loading`), (rfErr = ``), j === `raffle` && !rfData && rfUpdate();
   try {
-    let n = await y(`/api/raffle/leaderboard`, 8e3);
+    let n;
+    {
+      let deadline = Date.now() + 12e3,
+        lastErr;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        let left = deadline - Date.now();
+        if (left < 700) break;
+        try {
+          n = await Promise.race([
+            y(`/api/raffle/leaderboard`, Math.min(4e3, left)),
+            new Promise((_, reject) =>
+              window.setTimeout(() => reject(Error(`raffle-timeout`)), left),
+            ),
+          ]);
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (attempt === 2 || t !== rfGen) throw err;
+          let pause = Math.min(400 * (attempt + 1), Math.max(0, deadline - Date.now() - 700));
+          if (pause > 0) await new Promise((resolve) => window.setTimeout(resolve, pause));
+        }
+      }
+      if (n === void 0) throw lastErr || Error(`no-api`);
+    }
     if (t !== rfGen) return;
     (rfData = n),
       (rfSt = `ready`),
