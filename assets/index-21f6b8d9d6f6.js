@@ -2131,6 +2131,113 @@ function rfBindMotion() {
   });
 }
 
+var rfRulesOpen = !1,
+  rfJumpFrame = 0,
+  rfHighlightUntil = 0;
+
+function rfJumping() {
+  return rfJumpFrame !== 0;
+}
+
+function rfStopJump(defer = !1) {
+  if (rfJumpFrame) window.cancelAnimationFrame(rfJumpFrame);
+  rfJumpFrame = 0;
+  if (!defer) rfUpdate();
+  else window.setTimeout(() => rfUpdate(), 0);
+}
+
+function rfShowJumpHighlight() {
+  let page = W()?.querySelector(`section.page[data-page="raffle"]`),
+    row = page?.querySelector(`.rf-row.is-me`);
+  if (!row) return;
+  let left = rfHighlightUntil - Date.now();
+  if (left <= 0) return;
+  row.classList.remove(`rf-jump-flash`);
+  void row.offsetWidth;
+  row.classList.add(`rf-jump-flash`);
+  window.clearTimeout(row.__rfFlashTimer);
+  row.__rfFlashTimer = window.setTimeout(() => row.classList.remove(`rf-jump-flash`), left);
+}
+
+function rfJumpToMe() {
+  let page = W()?.querySelector(`section.page[data-page="raffle"]`),
+    row = page?.querySelector(`.rf-row.is-me`);
+  if (!page || !row) return;
+  if (rfJumpFrame) window.cancelAnimationFrame(rfJumpFrame);
+  (rfJumpFrame = 0), (rfHighlightUntil = 0);
+  page.querySelectorAll(`.rf-jump-flash`).forEach((e) => e.classList.remove(`rf-jump-flash`));
+  let pr = page.getBoundingClientRect(),
+    rr = row.getBoundingClientRect(),
+    start = page.scrollTop,
+    target = start + rr.top - pr.top - page.clientTop - (page.clientHeight - rr.height) / 2;
+  target = Math.max(0, Math.min(target, page.scrollHeight - page.clientHeight));
+  let reduced = window.matchMedia && window.matchMedia(`(prefers-reduced-motion: reduce)`).matches,
+    duration = reduced || Math.abs(target - start) < 2 ? 0 : 550,
+    began = performance.now();
+  let finish = () => {
+    rfJumpFrame = 0;
+    rfHighlightUntil = Date.now() + 1800;
+    rfShowJumpHighlight();
+    rfUpdate();
+  };
+  if (!duration) {
+    page.scrollTop = target;
+    finish();
+    return;
+  }
+  let step = (now) => {
+    if (!page.isConnected) {
+      rfJumpFrame = 0;
+      return;
+    }
+    let p = Math.min(1, (now - began) / duration),
+      ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    page.scrollTop = start + (target - start) * ease;
+    if (p < 1) rfJumpFrame = window.requestAnimationFrame(step);
+    else finish();
+  };
+  rfJumpFrame = window.requestAnimationFrame(step);
+}
+
+function rfToggleRules(root, open) {
+  rfRulesOpen = open;
+  let box = root?.querySelector(`[data-rf-rules]`);
+  if (box) {
+    box.classList.toggle(`is-open`, open);
+    box.querySelector(`[data-rf-rules-toggle]`)?.setAttribute(`aria-expanded`, open ? `true` : `false`);
+    let panel = box.querySelector(`.rf-rules-panel`);
+    if (panel) panel.inert = !open;
+  }
+  if (root) root.__rfHtml = rfRender();
+}
+
+function rfBindExtra(root) {
+  root.querySelector(`[data-rf-rules-toggle]`)?.addEventListener(`click`, () => rfToggleRules(root, !rfRulesOpen));
+  let panel = root.querySelector(`.rf-rules-panel`);
+  if (panel) panel.inert = !rfRulesOpen;
+  root.querySelectorAll(`[data-rf-jump]`).forEach((e) => {
+    e.addEventListener(`click`, () => rfJumpToMe());
+    if (e.tagName !== `BUTTON`)
+      e.addEventListener(`keydown`, (ev) => {
+        if (ev.key === `Enter` || ev.key === ` `) (ev.preventDefault(), rfJumpToMe());
+      });
+  });
+  if (!root.__rfJumpCancel) {
+  root.__rfJumpCancel = !0;
+  for (let type of [`touchstart`, `wheel`, `pointerdown`])
+    root.addEventListener(
+      type,
+      (ev) => {
+        if (!rfJumpFrame) return;
+        if (ev.target instanceof Element && ev.target.closest(`[data-rf-jump]`)) return;
+        rfStopJump(!0);
+      },
+      { passive: !0 },
+    );
+  }
+  if (rfHighlightUntil > Date.now()) rfShowJumpHighlight();
+}
+
 function rfBind(root) {
   if (!root) return;
   root.querySelectorAll(`[data-rf-reload]`).forEach((e) => e.addEventListener(`click`, () => rfLoad(!0)));
@@ -2142,6 +2249,7 @@ function rfBind(root) {
   });
   root.querySelector(`[data-rf-end-confirm]`)?.addEventListener(`click`, () => rfPostAction(`/api/raffle/end`));
   root.querySelector(`[data-rf-spin]`)?.addEventListener(`click`, () => rfPostAction(`/api/raffle/spin`));
+  if (root.matches(`section.page[data-page="raffle"]`)) rfBindExtra(root);
 }
 
 function rfFullRender() {
@@ -2165,7 +2273,7 @@ function rfUpdate(immediate = !1) {
   rfBindMotion();
   let now = Date.now(),
     tabDrag = !!document.querySelector(`#tabbar.is-drag`);
-  if (!immediate && ((rfPointer && now - rfPointer < 5000) || now < rfSlideUntil || tabDrag)) {
+  if (!immediate && (rfJumping() || (rfPointer && now - rfPointer < 5000) || now < rfSlideUntil || tabDrag)) {
     rfUpdateTimer ||
       (rfUpdateTimer = window.setTimeout(() => {
         (rfUpdateTimer = 0), rfUpdate();
@@ -2499,20 +2607,38 @@ function rfRender() {
   let c = `<div class="rf-stats">
     <div class="rf-stat"><span>Участников</span><b>${Number(t?.total_participants || 0)}</b></div>
     <div class="rf-stat"><span>Всего билетов</span><b>${Number(t?.total_tickets || 0)}</b></div>
-    <div class="rf-stat is-accent"><span>Твои билеты</span><b>${r?.excluded ? `—` : Number(r?.tickets || 0)}</b></div>
+    <div class="rf-stat is-accent" ${r?.rank && !r?.excluded ? `data-rf-jump role="button" tabindex="0" aria-label="Перейти к моему месту #${Number(r.rank)}"` : ``}><span>Твои билеты</span><b>${r?.excluded ? `—` : Number(r?.tickets || 0)}</b></div>
   </div>`;
-  let l = `<div class="rf-rules">
-    <div class="rf-rule-title">Как получить билеты</div>
+  let aReady = !!(r?.rank && !r?.excluded),
+    l = `<div class="rf-rules rf-rules-box${rfRulesOpen ? ` is-open` : ``}" data-rf-rules>
+    <button type="button" class="rf-rules-toggle" data-rf-rules-toggle aria-expanded="${rfRulesOpen ? `true` : `false`}" aria-controls="rf-rules-panel">
+      <span>Как получить билеты</span>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="rf-rules-panel" id="rf-rules-panel"><div class="rf-rules-inner"><div class="rf-rules-content">
     <div class="rf-rule-grid">
       <div class="rf-rule"><b>+${n.referral}</b><span>за друга</span></div>
       <div class="rf-rule"><b>+${n.lite}</b><span>подписка Лайт</span></div>
       <div class="rf-rule"><b>+${n.pro}</b><span>подписка Про</span></div>
     </div>
-    <p class="rf-rule-note">К каждой подписке добавляются дни ÷ ${n.days_divisor || 3} (1 мес → +10, 3 мес → +30 билетов).</p>
+    <p class="rf-rule-note">К каждой покупке подписки добавляется 1 билет за каждые ${n.days_divisor || 3} дн. (1 месяц = 30 дней).</p>
+    <ul class="rf-rule-list">
+      <li>1 месяц: Лайт — ${Number(n.lite) + Math.floor(30 / (n.days_divisor || 3))}, Про — ${Number(n.pro) + Math.floor(30 / (n.days_divisor || 3))} билетов</li>
+      <li>3 месяца: Лайт — ${Number(n.lite) + Math.floor(90 / (n.days_divisor || 3))}, Про — ${Number(n.pro) + Math.floor(90 / (n.days_divisor || 3))} билетов</li>
+    </ul>
+    <div class="rf-rule-title rf-rule-subtitle">Правила розыгрыша</div>
+    <ul class="rf-rule-list">
+      <li>Билеты начисляются только пока розыгрыш активен. После завершения новые билеты не начисляются.</li>
+      <li>За одного друга билеты начисляются только один раз.</li>
+      <li>Твой шанс = твои билеты ÷ все билеты участников × 100%.</li>
+      <li>После завершения розыгрыша админ один раз крутит рулетку и определяется победитель.</li>
+    </ul>
+    </div></div></div>
   </div>`;
+  let jump = aReady ? `<div class="rf-jump-dock"><button type="button" class="rf-jump" data-rf-jump>📍 Моё место #${Number(r.rank)}</button></div>` : ``;
   let w = f ? rfRenderWheel(f, e, d) : ``;
   if (!o && !f && a.length === 0)
-    return `${s}${c}<div class="rf-card rf-empty"><div class="rf-empty-ic">🏆</div><h3>Розыгрыш скоро начнётся</h3><p>Как только стартует дроп, здесь появятся участники, билеты и шансы на победу.</p></div>${l}`;
+    return `${s}${c}${l}<div class="rf-card rf-empty"><div class="rf-empty-ic">🏆</div><h3>Розыгрыш скоро начнётся</h3><p>Как только стартует дроп, здесь появятся участники, билеты и шансы на победу.</p></div>`;
   let u =
     a.length === 0
       ? f
@@ -2538,11 +2664,12 @@ function rfRender() {
             </div>`;
           })
           .join(``)}</div>`;
-  return `${s}${h}${w}${c}${u}${l}`;
+  return `${s}${h}${w}${c}${l}${u}${jump}`;
 }
 function Qn(e) {
   if (!U.includes(e)) return;
   rfBindMotion();
+  if (rfJumpFrame) rfStopJump(!0);
   (rfSlideUntil = Date.now() + 650), (j = e), (Mn = null), yr(!0), e === `cdz` && cdzLoadJobs(), e === `raffle` && rfLoad(), rfSyncTopBar();
 }
 function $n(e) {
