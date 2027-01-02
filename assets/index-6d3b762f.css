@@ -130,3 +130,22 @@
 .rf-winner-info{min-width:0;flex:1}
 .rf-winner-name{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rf-winner-meta{font-size:12px;color:#ffd5dc;margin-top:2px}
+
+.rf-rules-box{padding:0;overflow:hidden;margin:0 0 12px}
+.rf-rules-toggle{width:100%;min-height:40px;padding:9px 12px;border:0;background:transparent;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font-size:13px;font-weight:600;cursor:pointer}
+.rf-rules-toggle svg{flex-shrink:0;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .28s ease}
+.rf-rules-box.is-open .rf-rules-toggle svg{transform:rotate(180deg)}
+.rf-rules-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .3s ease,opacity .22s ease}
+.rf-rules-box.is-open .rf-rules-panel{grid-template-rows:1fr;opacity:1}
+.rf-rules-inner{overflow:hidden;min-height:0}
+.rf-rules-content{padding:0 12px 12px}
+.rf-rules-box .rf-rule-note{margin-top:10px;font-size:12px;line-height:1.4}
+.rf-rule-list{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12px;line-height:1.45}
+.rf-rule-list li+li{margin-top:3px}
+.rf-rule-subtitle{margin:12px 0 0}
+.rf-stat[data-rf-jump]{cursor:pointer}
+.rf-jump-dock{position:sticky;bottom:8px;height:40px;display:flex;justify-content:center;align-items:center;pointer-events:none;z-index:4;overflow:visible}
+.rf-jump{position:relative;padding:10px 16px;border:1px solid #ff6680;border-radius:999px;background:linear-gradient(180deg,#e53852,#b91e38);color:#fff;font-size:13px;font-weight:700;line-height:1.2;white-space:nowrap;box-shadow:0 6px 20px #000a;pointer-events:auto;cursor:pointer}
+.rf-row.rf-jump-flash{animation:rf-jump-flash 1.8s ease-out}
+@keyframes rf-jump-flash{0%,35%{background:#a51d38;border-color:#ff879a;box-shadow:0 0 0 3px #ff4d674d,0 0 22px #e0314b80}100%{background:linear-gradient(90deg,color-mix(in srgb,#e0314b 18%,var(--tile)),var(--tile));border-color:#e0314b;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.rf-rules-panel,.rf-rules-toggle svg{transition:none}}
