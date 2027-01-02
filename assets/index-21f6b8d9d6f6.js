@@ -2078,7 +2078,119 @@ function Zn() {
 var rfData = null,
   rfSt = `idle`,
   rfErr = ``,
-  rfGen = 0;
+  rfGen = 0,
+  rfOnline = 0,
+  rfClockOffset = 0,
+  rfIsAdmin = !1,
+  rfLastRev = ``,
+  rfPulseTimer = 0,
+  rfPulseStarted = !1,
+  rfConfirmEnd = !1,
+  rfBusy = !1,
+  rfRaf = 0,
+  rfRevealedKey = ``,
+  rfWheelState = null,
+  rfSlideUntil = 0,
+  rfUpdateTimer = 0,
+  rfPointer = 0,
+  rfPointerMoved = !1,
+  rfPointerId = null,
+  rfLastHtml = ``,
+  rfMotionBound = !1;
+
+function rfBindMotion() {
+  if (rfMotionBound) return;
+  rfMotionBound = !0;
+  let x = 0,
+    y0 = 0;
+  document.addEventListener(
+    `pointerdown`,
+    (e) => {
+      let t = e.target instanceof Element ? e.target : null;
+      if (!t || !t.closest(`#app-body, #tabbar`)) return;
+      (rfPointer = Date.now()), (rfPointerId = e.pointerId), (rfPointerMoved = !1), (x = e.clientX), (y0 = e.clientY);
+    },
+    !0,
+  );
+  document.addEventListener(
+    `pointermove`,
+    (e) => {
+      if (rfPointer && e.pointerId === rfPointerId && Math.hypot(e.clientX - x, e.clientY - y0) > 10) rfPointerMoved = !0;
+    },
+    !0,
+  );
+  let end = (e) => {
+    if (!rfPointer || (e.pointerId !== undefined && rfPointerId !== e.pointerId)) return;
+    if (rfPointerMoved || document.querySelector(`#tabbar.is-drag`)) rfSlideUntil = Math.max(rfSlideUntil, Date.now() + 650);
+    (rfPointer = 0), (rfPointerId = null), (rfPointerMoved = !1);
+  };
+  document.addEventListener(`pointerup`, end, !0);
+  document.addEventListener(`pointercancel`, end, !0);
+  window.addEventListener(`blur`, () => {
+    (rfPointer = 0), (rfPointerId = null), (rfPointerMoved = !1);
+  });
+}
+
+function rfBind(root) {
+  if (!root) return;
+  root.querySelectorAll(`[data-rf-reload]`).forEach((e) => e.addEventListener(`click`, () => rfLoad(!0)));
+  root.querySelector(`[data-rf-end-ask]`)?.addEventListener(`click`, () => {
+    (rfConfirmEnd = !0), rfUpdate(!0);
+  });
+  root.querySelector(`[data-rf-end-cancel]`)?.addEventListener(`click`, () => {
+    (rfConfirmEnd = !1), rfUpdate(!0);
+  });
+  root.querySelector(`[data-rf-end-confirm]`)?.addEventListener(`click`, () => rfPostAction(`/api/raffle/end`));
+  root.querySelector(`[data-rf-spin]`)?.addEventListener(`click`, () => rfPostAction(`/api/raffle/spin`));
+}
+
+function rfFullRender() {
+  return (rfLastHtml = rfRender());
+}
+
+function rfFullBind() {
+  let e = W()?.querySelector(`section.page[data-page="raffle"]`);
+  if (e) e.__rfHtml = rfLastHtml;
+  window.clearTimeout(rfUpdateTimer), (rfUpdateTimer = 0);
+  rfBind(e);
+  rfMountWheel();
+}
+
+function rfWheelKey(w) {
+  if (!w) return ``;
+  return JSON.stringify([w.ended_at, w.status, w.participants, w.total_tickets, w.spin_started_at, w.spin_duration, w.final_angle, w.winner]);
+}
+
+function rfUpdate(immediate = !1) {
+  rfBindMotion();
+  let now = Date.now(),
+    tabDrag = !!document.querySelector(`#tabbar.is-drag`);
+  if (!immediate && ((rfPointer && now - rfPointer < 5000) || now < rfSlideUntil || tabDrag)) {
+    rfUpdateTimer ||
+      (rfUpdateTimer = window.setTimeout(() => {
+        (rfUpdateTimer = 0), rfUpdate();
+      }, Math.max(60, Math.min(150, rfSlideUntil - now || 100))));
+    return;
+  }
+  if (rfUpdateTimer) window.clearTimeout(rfUpdateTimer), (rfUpdateTimer = 0);
+  let e = W()?.querySelector(`section.page[data-page="raffle"]`);
+  if (!e) return;
+  let html = rfRender();
+  if (e.__rfHtml === html) return;
+  let old = e.querySelector(`#rf-wheel-canvas`),
+    key = rfWheelKey(rfData && !rfData.active ? rfData.wheel : null),
+    scroll = e.scrollTop,
+    tmp = document.createElement(`template`);
+  tmp.innerHTML = html;
+  let next = tmp.content.querySelector(`#rf-wheel-canvas`),
+    keep = !!(old && next && old.__rfWheelKey === key);
+  if (keep) next.replaceWith(old);
+  e.replaceChildren(tmp.content);
+  e.__rfHtml = html;
+  if (e.scrollTop !== scroll) e.scrollTop = scroll;
+  rfBind(e);
+  if (!keep) rfMountWheel();
+}
 function rfWords(e) {
   let t = Math.abs(Number(e) || 0);
   return t % 10 === 1 && t % 100 !== 11 ? `билет` : t % 10 >= 2 && t % 10 <= 4 && (t % 100 < 12 || t % 100 > 14) ? `билета` : `билетов`;
@@ -2088,22 +2200,271 @@ function rfColor(e) {
   return t[Math.abs(Number(e) || 0) % t.length];
 }
 function rfInitial(e) {
-  let t = String(e.name || e.username || `?`).replace(/^@/, ``).trim();
+  let t = String(e?.name || e?.username || e?.display || `?`).replace(/^@/, ``).trim();
   return (t[0] || `?`).toUpperCase();
+}
+function rfServerNow() {
+  return Date.now() / 1e3 + rfClockOffset;
+}
+function rfEnsureTopBar() {
+  let e = document.getElementById(`view-app`),
+    t = document.getElementById(`app-body`);
+  if (!e || !t) return;
+  let n = document.getElementById(`rf-top-bar`);
+  if (!n) {
+    (n = document.createElement(`div`)),
+      (n.id = `rf-top-bar`),
+      (n.className = `rf-top-bar`),
+      (n.innerHTML = `<div class="rf-online-pill" id="rf-online-pill" hidden><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><b id="rf-online-num">0</b></div><button type="button" class="rf-wheel-banner" id="rf-wheel-banner" hidden>🎰 Рулетка открыта · Открыть</button>`),
+      e.insertBefore(n, t),
+      n.querySelector(`#rf-wheel-banner`)?.addEventListener(`click`, () => {
+        Qn(`raffle`);
+      });
+  }
+  rfSyncTopBar();
+}
+function rfSyncTopBar() {
+  let e = document.getElementById(`rf-online-pill`),
+    t = document.getElementById(`rf-online-num`);
+  e && t && (rfOnline > 0 ? ((t.textContent = String(rfOnline)), e.removeAttribute(`hidden`)) : e.setAttribute(`hidden`, ``));
+  let n = document.getElementById(`rf-wheel-banner`);
+  if (!n) return;
+  let r = rfWheelState,
+    a = r && (r.wheel_status === `ready` || (r.wheel_status === `spun` && r.spin_started_at && rfServerNow() - r.spin_started_at < (r.spin_duration || 6.5) + 15));
+  a && j !== `raffle` ? n.removeAttribute(`hidden`) : n.setAttribute(`hidden`, ``);
+}
+function rfNextPulseMs() {
+  let e = rfWheelState;
+  if (!e) return 12e3;
+  if (e.wheel_status === `ready`) return 1500;
+  if (e.wheel_status === `spun` && e.spin_started_at) {
+    let t = rfServerNow() - e.spin_started_at;
+    if (t < (e.spin_duration || 6.5) + 2) return 1500;
+  }
+  return 12e3;
+}
+function rfSchedulePulse(e) {
+  window.clearTimeout(rfPulseTimer),
+    document.hidden || (rfPulseTimer = window.setTimeout(() => rfPulse(), e ?? rfNextPulseMs()));
+}
+async function rfPulse() {
+  if (document.hidden) return;
+  try {
+    let e = await y(`/api/raffle/pulse`, 6e3);
+    typeof e.online == `number` && (rfOnline = e.online),
+      typeof e.server_now == `number` && (rfClockOffset = e.server_now - Date.now() / 1e3),
+      typeof e.is_admin == `boolean` && (rfIsAdmin = e.is_admin),
+      e.raffle &&
+        ((rfWheelState = e.raffle),
+        e.raffle.rev && e.raffle.rev !== rfLastRev && ((rfLastRev = e.raffle.rev), rfLoad(!0))),
+      rfEnsureTopBar();
+  } catch {}
+  rfSchedulePulse();
+}
+function rfStartPulse() {
+  if (rfPulseStarted) return;
+  (rfPulseStarted = !0),
+    rfEnsureTopBar(),
+    document.addEventListener(`visibilitychange`, () => {
+      document.hidden ? window.clearTimeout(rfPulseTimer) : rfPulse();
+    }),
+    rfPulse();
 }
 async function rfLoad(e = !1) {
   if (rfSt === `loading` && !e) return;
   let t = ++rfGen;
-  (rfSt = `loading`), (rfErr = ``), j === `raffle` && q();
+  (rfSt = `loading`), (rfErr = ``), j === `raffle` && !rfData && rfUpdate();
   try {
     let n = await y(`/api/raffle/leaderboard`, 8e3);
     if (t !== rfGen) return;
-    (rfData = n), (rfSt = `ready`);
+    (rfData = n),
+      (rfSt = `ready`),
+      typeof n.online == `number` && (rfOnline = n.online),
+      typeof n.server_now == `number` && (rfClockOffset = n.server_now - Date.now() / 1e3),
+      typeof n.is_admin == `boolean` && (rfIsAdmin = n.is_admin);
+    let r = n.wheel;
+    rfWheelState = {
+      active: !!n.active,
+      wheel_status: n.active || !r ? `none` : r.status || `none`,
+      spin_started_at: n.active || !r ? null : r.spin_started_at ?? null,
+      spin_duration: r?.spin_duration || 6.5,
+    };
+    rfEnsureTopBar();
+    rfSchedulePulse();
   } catch (n) {
     if (t !== rfGen) return;
     (rfSt = `error`), (rfErr = String(n?.message || `error`));
   }
-  xvWhenIdle(() => q());
+  rfUpdate();
+}
+async function rfPostAction(e) {
+  if (rfBusy) return;
+  let t = _();
+  if (!t) return;
+  (rfBusy = !0), rfUpdate(!0);
+  try {
+    let n = await v(`${t}${e}`, { method: `POST`, headers: g(!0) }, 1e4),
+      r = await n.json().catch(() => ({}));
+    if (!n.ok) throw Error(r.detail || String(n.status));
+    (rfData = r),
+      (rfConfirmEnd = !1),
+      typeof r.online == `number` && (rfOnline = r.online),
+      typeof r.server_now == `number` && (rfClockOffset = r.server_now - Date.now() / 1e3),
+      typeof r.is_admin == `boolean` && (rfIsAdmin = r.is_admin);
+    let a = r.wheel;
+    rfWheelState = {
+      active: !!r.active,
+      wheel_status: r.active || !a ? `none` : a.status || `none`,
+      spin_started_at: r.active || !a ? null : a.spin_started_at ?? null,
+      spin_duration: a?.spin_duration || 6.5,
+    };
+    rfEnsureTopBar();
+    rfSchedulePulse();
+  } catch (n) {
+    typeof je == `function` && je(String(n?.message || `Ошибка`));
+  } finally {
+    (rfBusy = !1), rfUpdate();
+  }
+}
+function rfWheelSlices(e) {
+  let t = Array.isArray(e?.participants) ? e.participants : [],
+    n = Number(e?.total_tickets || 0) || t.reduce((e, t) => e + Number(t.tickets || 0), 0);
+  if (!t.length || n <= 0) return [];
+  let r = [`#c41e3a`, `#2a2a32`, `#96162c`, `#1e1e25`, `#761224`, `#34343e`, `#58101e`],
+    a = e?.winner?.user_id ? Number(e.winner.user_id) : 0,
+    o = 0,
+    s = t.map((e, t) => {
+      let a = (Number(e.tickets || 0) * 360) / n,
+        s = { ...e, startDeg: o, spanDeg: a, color: r[t % r.length] };
+      return (o += a), s;
+    });
+  if (s.length <= 18) return s;
+  let c = [],
+    l = null;
+  for (let e of s) {
+    let t = c.length < 16 || e.spanDeg >= 5 || Number(e.user_id) === a;
+    if (t) {
+      l && (c.push(l), (l = null)), c.push(e);
+    } else if (!l) {
+      l = { user_id: 0, display: `Остальные`, tickets: Number(e.tickets || 0), chance: Number(e.chance || 0), startDeg: e.startDeg, spanDeg: e.spanDeg, color: `#26262e`, grouped: !0 };
+    } else {
+      (l.tickets += Number(e.tickets || 0)), (l.chance = Math.round((l.chance + Number(e.chance || 0)) * 10) / 10), (l.spanDeg += e.spanDeg);
+    }
+  }
+  return l && c.push(l), c;
+}
+function rfDrawWheel(e, t, n) {
+  let r = e.getContext(`2d`);
+  if (!r) return;
+  let a = e.width,
+    o = a / 2,
+    s = o - 22;
+  r.clearRect(0, 0, a, a), r.save(), r.translate(o, o), r.rotate((n * Math.PI) / 180);
+  r.beginPath(), r.arc(0, 0, s + 12, 0, Math.PI * 2), (r.fillStyle = `#1a1a20`), r.fill(), (r.lineWidth = 4), (r.strokeStyle = `rgba(224,49,75,0.78)`), r.stroke();
+  for (let e of t) {
+    let t = ((e.startDeg - 90) * Math.PI) / 180,
+      n = ((e.startDeg + e.spanDeg - 90) * Math.PI) / 180;
+    r.beginPath(), r.moveTo(0, 0), r.arc(0, 0, s, t, n), r.closePath(), (r.fillStyle = e.color), r.fill(), (r.lineWidth = 2.5), (r.strokeStyle = `#0c0c0f`), r.stroke();
+    if (e.spanDeg >= 18) {
+      let a = (t + n) / 2,
+        flip = Math.cos(a) < 0;
+      r.save(), r.rotate(flip ? a + Math.PI : a);
+      let o = e.spanDeg >= 30 ? `${String(e.display || ``).slice(0, 14)} ${Math.round(Number(e.chance || 0))}%` : `${Math.round(Number(e.chance || 0))}%`;
+      (r.font = e.spanDeg >= 36 ? `700 20px -apple-system,system-ui,sans-serif` : `700 17px -apple-system,system-ui,sans-serif`),
+        (r.fillStyle = `#f8f8fa`),
+        (r.textAlign = flip ? `left` : `right`),
+        (r.textBaseline = `middle`),
+        r.fillText(o, flip ? -(s - 22) : s - 22, 0),
+        r.restore();
+    }
+  }
+  for (let e = 0; e < 24; e++) {
+    let t = (e * 15 * Math.PI) / 180;
+    r.beginPath(), r.arc(Math.cos(t) * (s + 6), Math.sin(t) * (s + 6), 3, 0, Math.PI * 2), (r.fillStyle = `rgba(255,220,225,0.85)`), r.fill();
+  }
+  r.restore();
+}
+function rfMountWheel() {
+  window.cancelAnimationFrame(rfRaf), (rfRaf = 0);
+  let e = W()?.querySelector(`#rf-wheel-canvas`),
+    t = rfData?.wheel;
+  if (!e || !t || rfData?.active) return;
+  let n = rfWheelSlices(t);
+  if (!n.length) return;
+  e.__rfWheelKey = rfWheelKey(t);
+  let r = () => {
+    if (!e.isConnected) return;
+    rfRaf = 0;
+    let a = rfServerNow(),
+      o = 0,
+      s = !1,
+      c = e.closest(`.rf-wheel-card`)?.querySelector(`#rf-wheel-status`);
+    if (t.status === `spun` && typeof t.spin_started_at == `number` && typeof t.final_angle == `number`) {
+      let el = a - t.spin_started_at,
+        dur = Number(t.spin_duration || 6.5);
+      if (el < 0) {
+        (o = 0), (s = !0), c && (c.textContent = `⏳ Запуск через ${Math.max(1, Math.ceil(-el))} сек…`);
+      } else if (el < dur) {
+        let p = el / dur,
+          ease = 1 - Math.pow(1 - p, 3.5);
+        (o = t.final_angle * ease), (s = !0), c && (c.textContent = `🎡 Рулетка крутится…`);
+      } else {
+        (o = t.final_angle), (s = !1);
+        let k = `${t.ended_at || ``}:${t.spin_started_at}`;
+        if (rfRevealedKey !== k) {
+          (rfRevealedKey = k), rfDrawWheel(e, n, o), rfUpdate();
+          return;
+        }
+      }
+    }
+    rfDrawWheel(e, n, o), s && (rfRaf = window.requestAnimationFrame(r));
+  };
+  r();
+}
+function rfRenderWheel(e, t, n) {
+  let r = Array.isArray(e?.participants) ? e.participants : [];
+  if (!r.length)
+    return `<div class="rf-card rf-empty"><div class="rf-empty-ic">🏁</div><h3>Розыгрыш завершён</h3><p>Участников в этом розыгрыше не было.</p></div>`;
+  let a = e.status === `spun` && typeof e.spin_started_at == `number`,
+    o = a ? rfServerNow() - e.spin_started_at : -1,
+    s = Number(e.spin_duration || 6.5),
+    c = a && o >= s,
+    l = a && o < s,
+    u = e.winner || null,
+    d = c ? `🏆 Победитель определён!` : l ? (o < 0 ? `⏳ Запуск рулетки…` : `🎡 Рулетка крутится…`) : `🎰 Рулетка готова к запуску`,
+    f = ``;
+  if (c && u) {
+    let e = t ? `${t}/api/raffle/avatar/${u.user_id}` : ``,
+      n = rfInitial(u),
+      r = rfColor(u.user_id);
+    f = `<div class="rf-winner-card">
+      <div class="rf-winner-tag">🏆 Победитель розыгрыша</div>
+      <div class="rf-winner-row">
+        <span class="rf-ava rf-ava-lg" style="background:${r}"><span>${G(n)}</span>${
+      e ? `<img src="${G(e)}" alt="" decoding="async" onerror="this.remove()">` : ``
+    }</span>
+        <div class="rf-winner-info">
+          <div class="rf-winner-name">${G(u.display || u.name || `id ${u.user_id}`)}</div>
+          <div class="rf-winner-meta">${Number(u.tickets || 0)} ${rfWords(u.tickets)} · шанс ${Number(u.chance || 0).toFixed(1)}%</div>
+        </div>
+      </div>
+    </div>`;
+  } else if (l) {
+    f = `<div class="rf-wait-pill is-live">🎡 Все участники видят вращение в реальном времени</div>`;
+  } else if (n) {
+    f = `<button type="button" class="rf-spin-btn" data-rf-spin ${rfBusy ? `disabled` : ``}>${rfBusy ? `Запускаю…` : `🎰 Крутить`}</button>`;
+  } else {
+    f = `<div class="rf-wait-pill">⏳ Ждём, когда админ крутанёт рулетку</div>`;
+  }
+  return `<div class="rf-wheel-card">
+    <div class="rf-wheel-status" id="rf-wheel-status">${d}</div>
+    <div class="rf-wheel-stage">
+      <div class="rf-wheel-ptr" aria-hidden="true"></div>
+      <canvas id="rf-wheel-canvas" class="rf-wheel-canvas" width="640" height="640"></canvas>
+      <div class="rf-wheel-hub">xvigay</div>
+    </div>
+    ${f}
+  </div>`;
 }
 function rfRender() {
   let e = _() || ``,
@@ -2112,19 +2473,29 @@ function rfRender() {
     r = t?.me || null,
     a = Array.isArray(t?.items) ? t.items : [],
     o = !!t?.active,
+    d = !!(t?.is_admin || rfIsAdmin || I?.is_admin),
+    f = !o && t?.wheel ? t.wheel : null,
     s = `<div class="rf-head"><div><h2 class="rf-title">🏆 Розыгрыш</h2><p class="rf-sub">${
       rfSt === `loading` && !t
         ? `Загружаю таблицу…`
         : o
           ? `Идёт набор билетов`
-          : t?.ended_at
-            ? `Розыгрыш завершён`
-            : `Розыгрыш скоро начнётся`
+          : f
+            ? `Розыгрыш завершён · рулетка`
+            : t?.ended_at
+              ? `Розыгрыш завершён`
+              : `Розыгрыш скоро начнётся`
     }</p></div><button type="button" class="chip rf-refresh" data-rf-reload>↻ Обновить</button></div>`;
   if (rfSt === `loading` && !t)
     return `${s}<div class="rf-card rf-empty"><p>Загружаю таблицу лидеров…</p></div>`;
   if (rfSt === `error` && !t)
     return `${s}<div class="rf-card rf-empty"><p>Не удалось загрузить розыгрыш.</p><button type="button" class="chip" data-rf-reload>Повторить</button></div>`;
+  let h = ``;
+  if (o && d) {
+    h = rfConfirmEnd
+      ? `<div class="rf-admin-bar is-confirm"><span>Завершить розыгрыш и открыть рулетку?</span><div class="rf-admin-btns"><button type="button" class="rf-btn-danger" data-rf-end-confirm ${rfBusy ? `disabled` : ``}>Да, завершить</button><button type="button" class="chip" data-rf-end-cancel>Отмена</button></div></div>`
+      : `<div class="rf-admin-bar"><button type="button" class="rf-btn-danger" data-rf-end-ask>🏁 Завершить розыгрыш</button></div>`;
+  }
   let c = `<div class="rf-stats">
     <div class="rf-stat"><span>Участников</span><b>${Number(t?.total_participants || 0)}</b></div>
     <div class="rf-stat"><span>Всего билетов</span><b>${Number(t?.total_tickets || 0)}</b></div>
@@ -2139,11 +2510,14 @@ function rfRender() {
     </div>
     <p class="rf-rule-note">К каждой подписке добавляются дни ÷ ${n.days_divisor || 3} (1 мес → +10, 3 мес → +30 билетов).</p>
   </div>`;
-  if (!o && a.length === 0)
+  let w = f ? rfRenderWheel(f, e, d) : ``;
+  if (!o && !f && a.length === 0)
     return `${s}${c}<div class="rf-card rf-empty"><div class="rf-empty-ic">🏆</div><h3>Розыгрыш скоро начнётся</h3><p>Как только стартует дроп, здесь появятся участники, билеты и шансы на победу.</p></div>${l}`;
   let u =
     a.length === 0
-      ? `<div class="rf-card rf-empty"><div class="rf-empty-ic">🎟️</div><h3>Пока нет участников</h3><p>Пригласи друга или оформи подписку, чтобы занять первое место.</p></div>`
+      ? f
+        ? ``
+        : `<div class="rf-card rf-empty"><div class="rf-empty-ic">🎟️</div><h3>Пока нет участников</h3><p>Пригласи друга или оформи подписку, чтобы занять первое место.</p></div>`
       : `<div class="rf-list">${a
           .map((t) => {
             let n = t.rank === 1 ? `🥇` : t.rank === 2 ? `🥈` : t.rank === 3 ? `🥉` : String(t.rank),
@@ -2164,11 +2538,12 @@ function rfRender() {
             </div>`;
           })
           .join(``)}</div>`;
-  return `${s}${c}${u}${l}`;
+  return `${s}${h}${w}${c}${u}${l}`;
 }
 function Qn(e) {
   if (!U.includes(e)) return;
-  (j = e), (Mn = null), yr(!0), e === `cdz` && cdzLoadJobs(), e === `raffle` && rfLoad();
+  rfBindMotion();
+  (rfSlideUntil = Date.now() + 650), (j = e), (Mn = null), yr(!0), e === `cdz` && cdzLoadJobs(), e === `raffle` && rfLoad(), rfSyncTopBar();
 }
 function $n(e) {
   let t = I?.mesh.accounts || [],
@@ -3655,7 +4030,7 @@ function q() {
     xvKeep = xvS?.matches?.(`[data-cdz-search]`),
     xvPos = xvKeep ? xvS.selectionStart : null;
   e &&
-    ((e.innerHTML = `<div class="pages" id="pages">${U.map((e) => `<section class="page" data-page="${e}">${e === `cdz` ? nr() : e === `hw` ? rr() : e === `ai` ? or() : e === `raffle` ? rfRender() : gr()}</section>`).join(``)}</div>${vr()}${_r()}`),
+    ((e.innerHTML = `<div class="pages" id="pages">${U.map((e) => `<section class="page" data-page="${e}">${e === `cdz` ? nr() : e === `hw` ? rr() : e === `ai` ? or() : e === `raffle` ? rfFullRender() : gr()}</section>`).join(``)}</div>${vr()}${_r()}`),
     yr(!1),
     xr(),
     br(),
@@ -3702,9 +4077,7 @@ function xr() {
     W()
       ?.querySelector(`[data-cdz-reload]`)
       ?.addEventListener(`click`, () => cdzLoadList(!0)),
-    W()
-      ?.querySelectorAll(`[data-rf-reload]`)
-      .forEach((e) => e.addEventListener(`click`, () => rfLoad(!0))),
+    rfFullBind(),
     W()
       ?.querySelector(`[data-auto-retry]`)
       ?.addEventListener(`click`, () => cdzLoadAuto()),
@@ -4404,6 +4777,7 @@ function Ar(e) {
     cdzLoadJobs(),
     cdzLoadList(),
     rfLoad(),
+    rfStartPulse(),
     Tt().then((t) => {
       t.demo ||
         xvWhenIdle(() => {

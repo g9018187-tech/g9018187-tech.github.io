@@ -104,3 +104,29 @@
 .rf-rule b{font-size:15px;color:#ff4d67}
 .rf-rule span{font-size:11px;color:var(--muted)}
 .rf-rule-note{margin:8px 0 0;font-size:11px;color:var(--muted);line-height:1.35}
+
+.rf-top-bar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:calc(8px + max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px)) 16px 4px;flex-shrink:0;z-index:5}
+.rf-online-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:linear-gradient(180deg,#f03e57,#c81d38);color:#fff;font-size:12px;font-weight:700;line-height:1;box-shadow:0 4px 14px rgba(224,49,75,.38),inset 0 1px 0 rgba(255,255,255,.28)}
+.rf-online-pill[hidden],.rf-wheel-banner[hidden]{display:none}
+.rf-wheel-banner{border:1px solid rgba(224,49,75,.6);background:rgba(224,49,75,.16);color:#ffd5dc;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600;cursor:pointer}
+.rf-admin-bar{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.rf-admin-bar.is-confirm{background:var(--tile);border:1px solid rgba(224,49,75,.55);border-radius:16px;padding:12px;font-size:13px}
+.rf-admin-btns{display:flex;gap:8px}
+.rf-btn-danger{border:0;border-radius:14px;padding:10px 14px;background:linear-gradient(180deg,#e0314b,#b81d35);color:#fff;font-weight:700;font-size:13px;cursor:pointer;flex:1}
+.rf-wheel-card{background:radial-gradient(circle at 50% 44%,rgba(180,24,46,.22),transparent 62%),var(--tile);border:1px solid var(--line);border-radius:24px;padding:16px 14px 16px;margin-bottom:14px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.rf-wheel-status{font-size:13px;font-weight:600;color:#ffd2da;text-align:center}
+.rf-wheel-stage{position:relative;width:min(296px,78vw);aspect-ratio:1/1;display:grid;place-items:center}
+.rf-wheel-canvas{width:100%;height:100%;display:block}
+.rf-wheel-ptr{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:22px solid #ff3856;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65));z-index:3}
+.rf-wheel-hub{position:absolute;width:62px;height:62px;border-radius:50%;background:#101014;border:3px solid #e0314b;display:grid;place-items:center;font-size:13px;font-weight:800;letter-spacing:-.02em;color:#f5f5f6;box-shadow:0 6px 18px rgba(0,0,0,.6);z-index:2}
+.rf-spin-btn{width:100%;border:0;border-radius:18px;padding:14px 18px;background:linear-gradient(180deg,#f03e57,#c81d38);color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(224,49,75,.38),inset 0 1px 0 rgba(255,255,255,.25)}
+.rf-spin-btn:disabled{opacity:.6}
+.rf-wait-pill{width:100%;text-align:center;padding:11px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:600}
+.rf-wait-pill.is-live{border-color:rgba(224,49,75,.55);color:#ffd5dc}
+.rf-winner-card{width:100%;border-radius:18px;padding:12px 14px;background:linear-gradient(180deg,rgba(224,49,75,.22),rgba(224,49,75,.08));border:1px solid rgba(224,49,75,.65);display:flex;flex-direction:column;gap:8px}
+.rf-winner-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#ff8fa0}
+.rf-winner-row{display:flex;align-items:center;gap:12px}
+.rf-ava-lg{width:46px;height:46px;font-size:18px}
+.rf-winner-info{min-width:0;flex:1}
+.rf-winner-name{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rf-winner-meta{font-size:12px;color:#ffd5dc;margin-top:2px}
