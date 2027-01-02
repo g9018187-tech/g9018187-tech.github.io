@@ -2300,7 +2300,10 @@ function rfBind(root) {
     (rfConfirmEnd = !1), rfUpdate(!0);
   });
   root.querySelector(`[data-rf-end-confirm]`)?.addEventListener(`click`, () => rfPostAction(`/api/raffle/end`));
-  root.querySelector(`[data-rf-spin]`)?.addEventListener(`click`, () => rfPostAction(`/api/raffle/spin`));
+  root.querySelector(`[data-rf-spin]`)?.addEventListener(`click`, (ev) => {
+    let place = Number(ev.currentTarget?.dataset?.rfPlace || 0);
+    rfPostAction(`/api/raffle/spin`, place > 0 ? { place } : null);
+  });
   if (root.matches(`section.page[data-page="raffle"]`)) rfBindExtra(root);
 }
 
@@ -2318,7 +2321,7 @@ function rfFullBind() {
 
 function rfWheelKey(w) {
   if (!w) return ``;
-  return JSON.stringify([w.ended_at, w.status, w.participants, w.total_tickets, w.spin_started_at, w.spin_duration, w.final_angle, w.winner]);
+  return JSON.stringify([w.ended_at, w.status, w.participants, w.total_tickets, w.spin_started_at, w.spin_duration, w.final_angle, w.winner, w.round_key]);
 }
 
 function rfUpdate(immediate = !1) {
@@ -2480,13 +2483,15 @@ async function rfLoad(e = !1) {
   }
   rfUpdate();
 }
-async function rfPostAction(e) {
+async function rfPostAction(e, body = null) {
   if (rfBusy) return;
   let t = _();
   if (!t) return;
   (rfBusy = !0), rfUpdate(!0);
   try {
-    let n = await v(`${t}${e}`, { method: `POST`, headers: g(!0) }, 1e4),
+    let h = g(!0);
+    if (body) h.set(`Content-Type`, `application/json`);
+    let n = await v(`${t}${e}`, { method: `POST`, headers: h, ...(body ? { body: JSON.stringify(body) } : {}) }, 1e4),
       r = await n.json().catch(() => ({}));
     if (!n.ok) throw Error(r.detail || String(n.status));
     (rfData = r),
@@ -2593,9 +2598,9 @@ function rfMountWheel() {
         (o = t.final_angle * ease), (s = !0), c && (c.textContent = `🎡 Рулетка крутится…`);
       } else {
         (o = t.final_angle), (s = !1);
-        let k = `${t.ended_at || ``}:${t.spin_started_at}`;
+        let k = `${t.ended_at || ``}:${t.spin_started_at}:${t.round_key || ``}`;
         if (rfRevealedKey !== k) {
-          (rfRevealedKey = k), rfDrawWheel(e, n, o), rfUpdate();
+          (rfRevealedKey = k), rfDrawWheel(e, n, o), rfUpdate(), t.multi && rfLoad(!0);
           return;
         }
       }
@@ -2604,27 +2609,58 @@ function rfMountWheel() {
   };
   r();
 }
+function rfPrizeLabel(p) {
+  return p && p.label ? String(p.label) : ``;
+}
+function rfWinnersHtml(e, t) {
+  let list = Array.isArray(e?.winners) ? [...e.winners] : [],
+    total = Number(e?.places_total || e?.winners_total || 14);
+  if (
+    e?.status === `spun` &&
+    typeof e.spin_started_at == `number` &&
+    rfServerNow() - e.spin_started_at >= Number(e.spin_duration || 6.5) &&
+    e.winner &&
+    !list.some((x) => Number(x.place) === Number(e.place))
+  )
+    list.push({ ...e.winner, place: Number(e.place), prize: e.prize });
+  let rows = ``;
+  for (let k = 1; k <= total; k++) {
+    let w = list.find((x) => Number(x.place) === k),
+      prize = w ? rfPrizeLabel(w.prize) : rfPrizeLabel((e?.prizes || rfDefaultPrizes).find((x) => Number(x.place) === k));
+    if (!w) {
+      rows += `<div class="rf-win-row is-pending"><span class="rf-win-place">${k}</span><span class="rf-ava rf-win-ava"></span><div class="rf-win-name">—</div><div class="rf-win-prize">${G(prize)}</div></div>`;
+      continue;
+    }
+    let src = t ? `${t}/api/raffle/avatar/${w.user_id}` : ``;
+    rows += `<div class="rf-win-row"><span class="rf-win-place">${k <= 3 ? ["🥇", "🥈", "🥉"][k - 1] : k}</span><span class="rf-ava rf-win-ava" style="background:${rfColor(w.user_id)}"><span>${G(rfInitial(w))}</span>${src ? `<img src="${G(src)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ``}</span><div class="rf-win-name">${G(w.display || w.name || `id ${w.user_id}`)}</div><div class="rf-win-prize">${G(prize)}</div></div>`;
+  }
+  return `<div class="rf-winners"><div class="rf-winners-title">🏆 Победители <span>${list.length} из ${total}</span></div>${rows}</div>`;
+}
 function rfRenderWheel(e, t, n) {
   let r = Array.isArray(e?.participants) ? e.participants : [];
-  if (!r.length)
+  if (!r.length && !(Array.isArray(e?.winners) && e.winners.length))
     return `<div class="rf-card rf-empty"><div class="rf-empty-ic">🏁</div><h3>Розыгрыш завершён</h3><p>Участников в этом розыгрыше не было.</p></div>`;
-  let a = e.status === `spun` && typeof e.spin_started_at == `number`,
+  let multi = !!e.multi,
+    place = Number(e.place || 1),
+    total = Number(e.winners_total || 14),
+    prize = rfPrizeLabel(e.prize),
+    a = e.status === `spun` && typeof e.spin_started_at == `number`,
     o = a ? rfServerNow() - e.spin_started_at : -1,
-    s = Number(e.spin_duration || 6.5),
-    c = a && o >= s,
-    l = a && o < s,
+    sdur = Number(e.spin_duration || 6.5),
+    c = a && o >= sdur,
+    l = a && o < sdur,
     u = e.winner || null,
     d = c ? `🏆 Победитель определён!` : l ? (o < 0 ? `⏳ Запуск рулетки…` : `🎡 Рулетка крутится…`) : `🎰 Рулетка готова к запуску`,
     f = ``;
   if (c && u) {
-    let e = t ? `${t}/api/raffle/avatar/${u.user_id}` : ``,
-      n = rfInitial(u),
-      r = rfColor(u.user_id);
+    let ea = t ? `${t}/api/raffle/avatar/${u.user_id}` : ``,
+      ni = rfInitial(u),
+      rc = rfColor(u.user_id);
     f = `<div class="rf-winner-card">
-      <div class="rf-winner-tag">🏆 Победитель розыгрыша</div>
+      <div class="rf-winner-tag">${multi ? `🏆 Победитель ${place} места · ${G(prize)}` : `🏆 Победитель розыгрыша`}</div>
       <div class="rf-winner-row">
-        <span class="rf-ava rf-ava-lg" style="background:${r}"><span>${G(n)}</span>${
-      e ? `<img src="${G(e)}" alt="" decoding="async" onerror="this.remove()">` : ``
+        <span class="rf-ava rf-ava-lg" style="background:${rc}"><span>${G(ni)}</span>${
+      ea ? `<img src="${G(ea)}" alt="" decoding="async" onerror="this.remove()">` : ``
     }</span>
         <div class="rf-winner-info">
           <div class="rf-winner-name">${G(u.display || u.name || `id ${u.user_id}`)}</div>
@@ -2632,23 +2668,39 @@ function rfRenderWheel(e, t, n) {
         </div>
       </div>
     </div>`;
+    if (multi && !e.finished && n && e.next_place)
+      f += `<button type="button" class="rf-spin-btn rf-spin-next" data-rf-spin data-rf-place="${Number(e.next_place)}" ${rfBusy ? `disabled` : ``}>${rfBusy ? `Запускаю…` : `🎰 Крутить ${Number(e.next_place)} место`}</button>`;
+    else if (multi && e.finished) f += `<div class="rf-wait-pill">🏁 Все места разыграны</div>`;
+    else if (multi && !n && !e.finished) f += `<div class="rf-wait-pill">⏳ Ждём розыгрыш следующего места</div>`;
   } else if (l) {
     f = `<div class="rf-wait-pill is-live">🎡 Все участники видят вращение в реальном времени</div>`;
   } else if (n) {
-    f = `<button type="button" class="rf-spin-btn" data-rf-spin ${rfBusy ? `disabled` : ``}>${rfBusy ? `Запускаю…` : `🎰 Крутить`}</button>`;
+    f = multi
+      ? `<button type="button" class="rf-spin-btn" data-rf-spin data-rf-place="${place}" ${rfBusy ? `disabled` : ``}>${rfBusy ? `Запускаю…` : `🎰 Крутить ${place} место`}</button>`
+      : `<button type="button" class="rf-spin-btn" data-rf-spin ${rfBusy ? `disabled` : ``}>${rfBusy ? `Запускаю…` : `🎰 Крутить`}</button>`;
   } else {
     f = `<div class="rf-wait-pill">⏳ Ждём, когда админ крутанёт рулетку</div>`;
   }
+  let top = multi
+    ? `<div class="rf-wheel-round">Розыгрыш ${place} места из ${total}</div><div class="rf-round-prize">Приз: <b>${G(prize)}</b></div>`
+    : ``;
   return `<div class="rf-wheel-card">
-    <div class="rf-wheel-status" id="rf-wheel-status">${d}</div>
+    ${top}
+    <div class="rf-wheel-status" id="rf-wheel-status">${multi && c ? `🏆 ${place} место определено!` : d}</div>
     <div class="rf-wheel-stage">
       <div class="rf-wheel-ptr" aria-hidden="true"></div>
       <canvas id="rf-wheel-canvas" class="rf-wheel-canvas" width="640" height="640"></canvas>
       <div class="rf-wheel-hub">xvigay</div>
     </div>
     ${f}
-  </div>`;
+  </div>${multi ? rfWinnersHtml(e, t) : ``}`;
 }
+var rfDefaultPrizes = [
+  { place: 1, label: `7 000 ₽` }, { place: 2, label: `5 000 ₽` }, { place: 3, label: `4 000 ₽` }, { place: 4, label: `3 000 ₽` },
+  { place: 5, label: `2 500 ₽` }, { place: 6, label: `2 000 ₽` }, { place: 7, label: `1 500 ₽` },
+  { place: 8, label: `Про на 180 дней` }, { place: 9, label: `Про на 90 дней` }, { place: 10, label: `Про на 60 дней` }, { place: 11, label: `Про на 30 дней` },
+  { place: 12, label: `Лайт на 180 дней` }, { place: 13, label: `Лайт на 90 дней` }, { place: 14, label: `Лайт на 30 дней` },
+];
 function rfRender() {
   let e = _() || ``,
     t = rfData,
@@ -2706,8 +2758,10 @@ function rfRender() {
       <li>Билеты начисляются только пока розыгрыш активен. После завершения новые билеты не начисляются.</li>
       <li>За одного друга билеты начисляются только один раз.</li>
       <li>Твой шанс = твои билеты ÷ все билеты участников × 100%.</li>
-      <li>После завершения розыгрыша админ один раз крутит рулетку и определяется победитель.</li>
+      <li>После завершения розыгрыша админ крутит рулетку по одному разу на каждое место. Всего 14 победителей, один человек может выиграть только один приз.</li>
     </ul>
+    <div class="rf-rule-title rf-rule-subtitle">Призы</div>
+    <div class="rf-prize-table">${(Array.isArray(t?.prizes) ? t.prizes : rfDefaultPrizes).map((p) => `<div class="rf-prize-row"><span>${Number(p.place)} место</span><b>${G(p.label)}</b></div>`).join(``)}</div>
     </div></div></div>
   </div>`;
   let jump = aReady ? `<div class="rf-jump-dock"><button type="button" class="rf-jump" data-rf-jump>📍 Моё место #${Number(r.rank)}</button></div>` : ``;
