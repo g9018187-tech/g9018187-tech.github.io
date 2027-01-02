@@ -161,7 +161,7 @@ var e = {
       "set.langTitle": `Язык / Language`,
       "set.noNick": `нет ника`,
       "set.stars": `Потрачено звёзд в боте: {n}`,
-      "set.inviteFallback": `Помощник в МЭШ: ЦДЗ, домашка на завтра и профиль в одном боте 👉`,
+      "set.inviteFallback": "✨ Помощник в МЭШ: ЦДЗ, домашка на завтра и профиль в одном боте!\n\n🤖 Бот сам решает задания ЦДЗ — ты выбираешь нужную точность и время решения.\n📚 Домашка на завтра всегда под рукой, а свой профиль и подписку можно открыть там же.\n\nЗагляни, что умеет Xvigay 👉",
       "set.friends": `Друзей: {n} · бонус {d} дн. Лайт`,
       "set.invite": `Пригласить друга (+3 дня Лайт)`,
       "set.inviteSend": `Отправить другу`,
@@ -4628,18 +4628,14 @@ function xr() {
         window.dispatchEvent(new CustomEvent(`xvigay-showcase`));
       }),
     W()
-      ?.querySelector(`[data-invite]`)
-      ?.addEventListener(`click`, () => {
+      ?.querySelector('[data-invite]')
+      ?.addEventListener('click', () => {
         (zn = !zn), q();
+        if (zn) xvRefreshInvite();
       }),
     W()
-      ?.querySelector(`[data-invite-send]`)
-      ?.addEventListener(`click`, () => {
-        let e = I?.referral?.link;
-        if (!e) return;
-        let t = I?.referral?.text || `Помощник в МЭШ: ЦДЗ, домашка на завтра и профиль в одном боте 👉`;
-        ke(`https://t.me/share/url?url=${encodeURIComponent(e)}&text=${encodeURIComponent(t)}`);
-      }),
+      ?.querySelector('[data-invite-send]')
+      ?.addEventListener('click', () => xvSendInvite()),
     W()
       ?.querySelector(`[data-invite-copy]`)
       ?.addEventListener(`click`, () => {
@@ -4652,6 +4648,94 @@ function xr() {
     e && vn(e, () => q());
   }
 }
+var xvInviteBusy = !1,
+  xvInviteCleanup = null;
+
+function xvInviteTelegram() {
+  try {
+    let tg = je();
+    if (tg && tg.initData && tg.platform !== 'unknown' &&
+        typeof tg.shareMessage === 'function' &&
+        typeof tg.isVersionAtLeast === 'function' && tg.isVersionAtLeast('8.0'))
+      return tg;
+  } catch {}
+  return null;
+}
+
+async function xvInviteRequest(path, method) {
+  let base = await it(4e3);
+  if (!base) throw Error('no-api');
+  let r = await Xe(base + path, { method, headers: g(method === 'POST') }, 12e3);
+  if (!r.ok) throw Error(String(r.status));
+  return await r.json();
+}
+
+function xvSetInviteText(text) {
+  if (typeof text !== 'string' || !text || !I?.referral) return;
+  I.referral = { ...I.referral, text };
+  document.querySelectorAll('.invite-text').forEach((el) => {
+    if (I.referral.link) el.textContent = text + ' ' + I.referral.link;
+  });
+}
+
+async function xvRefreshInvite() {
+  try {
+    let data = await xvInviteRequest('/api/referral/invite', 'GET');
+    xvSetInviteText(data?.text);
+  } catch {}
+}
+
+async function xvSendInvite() {
+  let link = I?.referral?.link;
+  if (!link || xvInviteBusy) return;
+  let fallback = () => {
+    let text = I?.referral?.text || i('set.inviteFallback');
+    ke('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text));
+  };
+  let tg = xvInviteTelegram();
+  if (!tg) {
+    fallback();
+    return;
+  }
+  xvInviteBusy = !0;
+  let prepared;
+  try {
+    prepared = await xvInviteRequest('/api/referral/prepare-share', 'POST');
+    if (!prepared?.id) throw Error('no-prepared-message');
+    xvSetInviteText(prepared.text);
+  } catch {
+    xvInviteBusy = !1;
+    fallback();
+    return;
+  }
+  let finished = !1;
+  let cleanup = () => {
+    finished = !0;
+    try {
+      tg.offEvent?.('shareMessageFailed', failed);
+      tg.offEvent?.('shareMessageSent', sent);
+    } catch {}
+  };
+  let sent = () => cleanup();
+  let failed = (event) => {
+    if (finished) return;
+    cleanup();
+    if (event?.error && event.error !== 'USER_DECLINED') fallback();
+  };
+  try { xvInviteCleanup?.(); } catch {}
+  xvInviteCleanup = cleanup;
+  try {
+    tg.onEvent?.('shareMessageFailed', failed);
+    tg.onEvent?.('shareMessageSent', sent);
+    tg.shareMessage(prepared.id);
+  } catch {
+    cleanup();
+    fallback();
+  } finally {
+    xvInviteBusy = !1;
+  }
+}
+
 function Sr(e) {
   let t = document.querySelector(`#toast`);
   t && ((t.textContent = e), t.classList.add(`is-on`), window.setTimeout(() => t.classList.remove(`is-on`), 2200));
